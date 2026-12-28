@@ -1,0 +1,29 @@
+// The four revealed characters as 3D people. Names and Earths are confirmed; these looks are stand-ins until official designs exist.
+import { Character, loadChar } from '../gfx/assets.js';
+import { Wear } from '../gfx/wardrobe.js';
+import { Geo, M, mat, tint } from '../gfx/geo.js';
+import { m4 } from '../core/math.js';
+const h = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const P = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, h(v)]));
+export const CAST = {
+  aren: { data: ['hero', 'hi'], pal: { 0: '#f2c6a0', 1: '#7a4a22', 2: '#f4ead6', 3: '#3f5273', 4: '#3a332c', 5: '#6b4426', 7: '#2f9f97', 10: '#ffc65c' }, height: 1.86, wear: [['c_scarf', '#ffc65c']], held: 'lightblade' },
+  rowan: { data: ['citizen_b', 'lo'], pal: { 0: '#a86f4a', 1: '#1d1614', 2: '#8a3a28', 3: '#8a3a28', 4: '#3a2c26', 5: '#4a2f1e', 7: '#7a4a1a', 10: '#c98f3f' }, height: 1.98, wear: [['c_cape', '#4a2a1c']], held: 'maul' },
+  edda: { data: ['citizen_c', 'lo'], pal: { 0: '#efc3a8', 1: '#c9ccd6', 2: '#2f4f8a', 3: '#2f4f8a', 4: '#26314a', 5: '#30384a', 7: '#5f8fd0', 10: '#bcd2ea' }, height: 1.84, wear: [['c_scarf', '#9fc3e8']], held: 'glaive' },
+  alex: { data: ['hero', 'hi'], pal: { 0: '#f3d8c2', 1: '#e9e4da', 2: '#ffffff', 3: '#f0ede6', 4: '#dcd8d0', 5: '#c9a24a', 7: '#e0b040', 10: '#f0cf7a' }, height: 2.16, wear: [['h_long', '#e9e4da'], ['c_cape', '#2b2f5c']], held: 'verdict', halo: true },
+};
+/** Build one character with clothes, halo and weapon. Returns { c, wear, list(env, lights) } */
+export async function castChar(rd, id, meshes) {
+  const S = CAST[id], c = new Character(rd, await loadChar(...S.data), { colors: P(S.pal), height: S.height, personality: { energy: 0.8, posture: 0.03, gesture: 1, fidget: id === 'alex' ? 0.1 : 0.6 } }); const w = new Wear(rd); w.set(S.wear.map(([i, col]) => ({ id: i, col: h(col) })), h(S.pal[1])); const halo = S.halo ? { mesh: meshes.mesh('halo', haloGeo), m: m4.ident(), bound: 1.2 } : null, crown = S.halo ? { mesh: meshes.mesh('haloin', haloIn), m: m4.ident(), bound: 1.2 } : null; const T = m4.ident();
+  return { id, c, wear: w, held: S.held, halo, dim: 1, spin: 0, list(dt = 0, on = true) { const L = [...w.follow(c)]; if (halo && on && !c.hidden) { this.spin += dt * 0.5; const b = c.rig.world[c.rig.idx.head]; m4.mul(T, c.m, b); const x = T[12] + T[4] * 0.14 + T[8] * 0.17, y = T[13] + T[5] * 0.14 + T[9] * 0.17, z = T[14] + T[6] * 0.14 + T[10] * 0.17; for (const [d, k] of [[halo, 1], [crown, -1.6]]) { m4.trs(d.m, x, y, z, c.yaw, this.dim * 1.15); const a = this.spin * k, C = Math.cos(a), S2 = Math.sin(a), m = d.m; for (let j = 0; j < 3; j++) { const p = m[j], q = m[4 + j]; m[j] = p * C + q * S2; m[4 + j] = -p * S2 + q * C; } d.env = c.env; d.lights = c.lights; L.push(d); } } return L; } };
+}
+const TAU = Math.PI * 2, glow = mat('#ffd98a', 0, 0.4, 0, 0.75);
+function haloGeo(g) { g.torus(0, 0, 0, 0.40, 0.010, glow, 60, 7, TAU, Math.PI / 2); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r1 = i % 2 ? 0.52 : 0.60; g.tube([[Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0], [Math.cos(a) * r1, Math.sin(a) * r1, 0]], (t) => 0.009 * (1 - t) + 0.001, 5, i % 2 ? M.goldPale : glow); } }
+function haloIn(g) { g.torus(0, 0, 0, 0.31, 0.006, M.whiteGlow, 50, 6, TAU, Math.PI / 2); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.sphere(Math.cos(a) * 0.355, Math.sin(a) * 0.355, 0, 0.018, 0.018, 0.010, glow, 9, 6); } }
+/** Weapons of the four, built upright with the grip at the origin */
+export const HELD4 = {
+  lightblade: ['handR', (g) => { g.cyl(0, -0.12, 0, 0.018, 0.22, 12, M.leather); g.sphere(0, -0.14, 0, 0.03, 0.03, 0.03, M.gold, 12, 8); g.at(0, 0.12, 0, 0, (q) => { q.torus(0, 0, 0, 0.055, 0.012, M.gold, 26, 7, TAU, Math.PI / 2); q.sphere(0, 0, 0, 0.030, 0.030, 0.030, M.warmGlow, 14, 10); }); g.box(0, 0.085, 0, 0.19, 0.025, 0.035, M.gold, 0.009); g.extrude([[-0.032, 0.18], [0.032, 0.18], [0.028, 0.86], [0, 0.99], [-0.028, 0.86]], 0.014, M.silver, 0.005); g.box(0, 0.20, 0, 0.012, 0.66, 0.019, M.warmGlow, 0.003); }],
+  maul: ['handR', (g) => { g.cyl(0, -0.34, 0, 0.024, 1.22, 12, tint(M.woodDark, '#4a3020')); for (let i = 0; i < 5; i++) g.torus(0, -0.24 + i * 0.07, 0, 0.026, 0.007, M.leather, 14, 6, TAU, 0.3); g.at(0, 0.92, 0, 0, (q) => { q.box(0, -0.13, 0, 0.44, 0.26, 0.22, tint(M.iron, '#6a6460'), 0.05); for (const s of [-1, 1]) q.box(s * 0.225, -0.15, 0, 0.05, 0.30, 0.26, M.bronze, 0.02); q.torus(0, 0, 0, 0.145, 0.016, M.bronze, 26, 7, TAU, 0, Math.PI / 2); for (const z of [-0.112, 0.112]) q.sphere(0, 0, z, 0.045, 0.045, 0.012, M.redGlow, 14, 8); }); }],
+  glaive: ['handR', (g) => { g.cyl(0, -0.62, 0, 0.017, 1.45, 10, tint(M.woodDark, '#26304a')); g.sphere(0, -0.63, 0, 0.026, 0.05, 0.026, M.silver, 10, 8); g.torus(0, 0.82, 0, 0.030, 0.012, M.silver, 18, 6); g.at(0, 0.84, 0, 0, (q) => q.extrude([[-0.028, 0], [0.030, 0], [0.075, 0.24], [0.052, 0.44], [-0.02, 0.60], [0.006, 0.36], [-0.022, 0.16]], 0.018, tint(M.silver, '#dfeaf7', { r: 40 }), 0.005)); g.tube([[0, 0.66, 0], [0.03, 0.56, 0.02], [0.01, 0.42, 0.03]], (t) => 0.014 - t * 0.011, 6, tint(M.linen, '#7fb0e8')); }],
+  verdict: ['handR', (g) => { g.cyl(0, -0.16, 0, 0.018, 0.28, 14, M.whiteGloss); for (let i = 0; i < 4; i++) g.torus(0, -0.13 + i * 0.06, 0, 0.021, 0.005, M.gold, 16, 6); g.sphere(0, -0.19, 0, 0.036, 0.036, 0.036, M.goldPale, 14, 10); for (const s of [-1, 1]) g.tube([[0, 0.13, 0], [s * 0.10, 0.12, 0], [s * 0.17, 0.20, 0], [s * 0.13, 0.27, 0]], (t) => 0.019 - t * 0.013, 8, M.gold); g.extrude([[-0.030, 0.14], [0.030, 0.14], [0.040, 0.50], [0.026, 1.06], [0, 1.24], [-0.026, 1.06], [-0.040, 0.50]], 0.015, tint(M.whiteGloss, '#fbf6ea', { r: 40 }), 0.005); g.box(0, 0.18, 0, 0.010, 0.92, 0.021, glow, 0.003); }],
+};
+export class MeshBank { constructor(rd) { this.rd = rd; this.b = {}; } mesh(k, f) { return this.b[k] ||= (() => { const q = new Geo(); f(q); return this.rd.mesh(q); })(); } }

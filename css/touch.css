@@ -1,0 +1,119 @@
+/* Touch devices, small windows and unusual shapes. PC at normal size uses style.css alone.
+   body classes (set in Input.layout): touch, port = taller than wide, phone = touch and short side under 600, narrow = under 600 wide, short = under 500 high */
+:root{--ts:1;--U:calc(clamp(.8px,.256vmin,1.12px)*var(--ts));--e:max(14px,2.2vmin)}
+.tag{font-size:max(12px,.82em)}.sm{font-size:max(12px,.87em)}
+.lite .chip,.lite .card{backdrop-filter:none;-webkit-backdrop-filter:none}
+.lite{--panel:rgba(9,20,44,.93)}
+.perf .card,.perf #phone{box-shadow:none}
+/* very wide screens: keep the HUD within reach of the eye */
+@media(min-aspect-ratio:21/9) and (min-width:1900px){#hud,#auction,#fight,#match{left:calc((100vw - 200vh)/2);right:calc((100vw - 200vh)/2)}#mark{margin-left:calc((200vh - 100vw)/2)}.c-nums{margin-left:calc((200vh - 100vw)/2)}}
+/* stick: rests where the thumb lands, follows the thumb when touched */
+#stick{width:calc(124*var(--U));height:calc(124*var(--U));margin:0;left:calc(var(--e) + 8px + var(--sal));bottom:calc(var(--e) + 8px + var(--sab));transition:opacity .15s}#stick i{inset:29%}
+#stick.on{margin:calc(-62*var(--U)) 0 0 calc(-62*var(--U));opacity:1}
+.touch.steer:not(.floatstick) #stick:not(.on){opacity:.5}
+/* walking controls */
+.touch #pad{right:calc(var(--e) + var(--sar));bottom:calc(var(--e) + var(--sab));gap:calc(12*var(--U))}
+.touch #pad button{width:max(52px,calc(80*var(--U)));height:max(52px,calc(80*var(--U)))}.touch #pad #jump{width:max(58px,calc(92*var(--U)));height:max(58px,calc(92*var(--U)));margin-bottom:calc(14*var(--U))}
+.touch #pad svg{width:calc(27*var(--U));height:calc(27*var(--U))}
+.touch #prompt{left:auto;transform:none;right:calc(var(--e) + var(--sar));bottom:calc(var(--e) + 118*var(--U) + var(--sab));max-width:min(48vw,330px);min-height:52px;padding:7px 18px 7px 7px;border-radius:27px;border:2px solid var(--gold);text-align:start;line-height:1.2;gap:9px;background:linear-gradient(rgba(58,46,20,.96),rgba(20,26,46,.96))}
+#prompt i{display:none}.touch #prompt i{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--gold);color:#221505}#prompt i svg{width:23px;height:23px}
+.touch #prompt:active{background:rgba(42,165,148,.9)}
+.touch #tools{bottom:auto;top:calc(112px + var(--sat));flex-direction:column;align-items:center;gap:9px}.touch #tools .tool{width:48px;height:48px}.touch #tools svg{width:24px;height:24px}
+.touch #purse .chip,.touch #where{min-height:44px}
+.phone #purse .chip b{font-size:17px}.phone #where{padding:6px 12px;gap:9px}.phone #where b{font-size:25px;min-width:24px}.phone #where small{display:none}.phone #where{max-width:calc(50vw - var(--sal) - 4px)}.phone:not(.port) #where{max-width:34vw}.phone #next{font-size:14px;padding:6px 12px;min-width:44px;justify-content:center}.phone #next i{font-size:16px}.phone #next span{max-width:26vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phone.port #next span{max-width:38vw}
+.phone #goal{padding:6px 11px;font-size:13.5px;line-height:1.25}
+.phone.port #goal{top:calc(112px + var(--sat));max-width:calc(100vw - 96px - var(--sal) - var(--sar))}
+.phone.port #notes{top:calc(170px + var(--sat));width:min(380px,calc(100vw - 104px));left:calc(14px + var(--sal));transform:none}
+.phone .note{padding:8px 12px;font-size:14px;line-height:1.3}
+.phone:not(.port) #goal{display:grid;top:calc(62px + var(--sat));max-width:min(29vw,250px)}
+.phone:not(.port) #tools{top:calc(12px + var(--sat));right:calc(174px + var(--sar));flex-direction:row}
+.phone:not(.port) #notes{top:calc(62px + var(--sat));width:min(340px,38vw)}
+.phone #lift{left:calc(var(--e) + var(--sal));right:calc(var(--e) + var(--sar));top:calc(62px + var(--sat));transform:none;grid-template-columns:repeat(3,1fr);padding:7px;gap:6px}.phone #lift .btn{min-width:0;padding:5px 6px;gap:1px;display:grid;justify-items:center;text-align:center;line-height:1.1;font-size:12.5px;min-height:50px}.phone #lift .btn b{padding:0;font-size:15px;width:auto}.phone #lift .btn span{font-size:12px}
+.phone:not(.port) #lift{grid-template-columns:repeat(7,1fr)}.phone.inlift #goal,.phone.inlift #next,.phone.inlift #tools{display:none}
+.touch:not(.phone) #lift{right:calc(80px + var(--sar))}
+.touch #talk{bottom:calc(var(--e) + var(--sab))}.touch:not(.phone):not(.port) #talk{left:auto;right:calc(var(--e) + var(--sar));transform:none;width:min(480px,44vw)}.phone #talk{padding:12px 15px;gap:7px}.phone:not(.port) #talk{left:auto;right:calc(var(--e) + var(--sar));transform:none;width:min(420px,44vw)}
+.phone #lawchip{top:calc(170px + var(--sat))!important}.phone:not(.port) #lawchip{top:calc(120px + var(--sat))!important;max-width:min(29vw,250px)}
+/* panels, cards and the phone */
+#panel{padding:calc(12px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal))}
+.phone .card>header{padding:10px 14px 8px}.phone .card>header h2{font-size:21px}.phone .body{padding:12px 14px 18px;overscroll-behavior:contain}.phone .t-f{bottom:-18px;margin:0 -14px -18px;padding:10px 14px}
+.phone .row>*{max-width:100%}.phone .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+.phone .btn{white-space:normal;overflow-wrap:break-word}.phone .big-t{font-size:clamp(34px,11vmin,60px)}
+.touch .tag{min-height:0}
+.phone.port #phone{left:calc(8px + var(--sal));right:calc(8px + var(--sar));top:calc(8px + var(--sat));bottom:calc(8px + var(--sab));width:auto;max-height:none;border-width:5px;border-radius:26px}
+.phone:not(.port) #phone{top:calc(6px + var(--sat));bottom:calc(6px + var(--sab));width:min(560px,calc(100vw - 20px - var(--sal) - var(--sar)));border-width:5px;border-radius:24px}.phone:not(.port) .apps{grid-template-columns:repeat(5,1fr);gap:11px 6px}.phone:not(.port) .apps i{width:52px;height:52px;border-radius:15px}.phone:not(.port) .apps svg{width:27px;height:27px}
+.phone:not(.port) #phone>header{padding:6px 10px 4px 14px}
+.phone #phone .body{overflow-x:hidden}.phone label.set{grid-template-columns:minmax(0,1fr) auto}.phone select{max-width:46vw}
+.phone #menu{gap:14px;justify-content:safe center}.phone:not(.port) #menu nav{width:min(520px,100%);grid-template-columns:1fr 1fr}.phone:not(.port) #menu h1{font-size:clamp(30px,11vh,46px)}
+/* auction */
+.a-x{display:none}
+.phone #auction{padding:calc(8px + var(--sat)) calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal))}
+.touch .a-l,.touch .a-r,.narrow .a-l,.narrow .a-r{overscroll-behavior:contain}
+.phone #auction.tl .a-l,.phone #auction.tr .a-r,.narrow #auction.tl .a-l,.narrow #auction.tr .a-r{left:calc(10px + var(--sal));right:calc(10px + var(--sar));top:calc(8px + var(--sat));bottom:calc(var(--bh,250px) + 16px + var(--sab));max-height:none!important;align-self:stretch;align-content:start;background:#0b1836;z-index:3}
+.phone .a-x,.narrow .a-x{display:grid;grid-template-columns:1fr auto;align-items:center;position:sticky;top:-13px;margin:-13px -14px 0;padding:7px 8px 7px 14px;background:#0b1836;z-index:1;font:600 19px var(--disp);border-bottom:1px solid var(--line)}
+.phone .a-top .mid{padding:6px 12px 7px}.phone .a-top h2{font-size:20px}.phone .riv .btn{min-height:44px}.phone .chk{min-height:46px}
+.phone .a-tabs .btn{min-height:44px}.phone .acts .btn{min-height:52px;padding:4px 8px;font-size:14px}.phone .a-top .btn{padding:8px 12px}
+.phone:not(.port) #auction{grid-template-columns:minmax(0,1fr) minmax(290px,49%);grid-template-rows:auto 1fr;grid-template-areas:"t b" ". b"}
+.phone:not(.port) .a-b{align-self:end;justify-self:stretch;max-height:100%;overflow-y:auto;gap:6px;touch-action:pan-y;width:auto!important}.phone:not(.port) .a-top{grid-template-columns:minmax(0,1fr)}.phone:not(.port) .a-top .r{order:-1;justify-content:start}
+.phone:not(.port) .acts .btn{flex:1 1 42%!important;min-height:46px;line-height:1.15}.phone:not(.port) .acts .btn small{font-size:12px}
+.phone:not(.port) #auction.tl .a-l,.phone:not(.port) #auction.tr .a-r{right:calc(max(290px,(100vw - 20px - var(--sal) - var(--sar))*.49) + 18px + var(--sar));bottom:calc(8px + var(--sab))}
+.phone:not(.port) .say{left:25%;top:auto;bottom:12px;max-width:44vw}.phone:not(.port) .call{left:25%;top:50%;font-size:30px;max-width:47vw}
+.phone.port .say{top:auto;bottom:calc(var(--bh,250px) + 22px + var(--sab));max-width:calc(100vw - 40px)}
+.phone.port .a-top .mid .mut{display:inline}
+.phone:not(.port).seated #notes{left:calc(10px + var(--sal));transform:none;top:auto;bottom:calc(10px + var(--sab));width:min(300px,44vw)}
+.phone.port.seated #notes{top:calc(170px + var(--sat));left:50%;transform:translateX(-50%)}
+.phone.port #auction.tl .acts .btn:nth-child(n+3),.phone.port #auction.tr .acts .btn:nth-child(n+3),.phone.port #auction.tl .a-b>.row.sp.sm,.phone.port #auction.tr .a-b>.row.sp.sm{display:none}
+/* combat controls: two thumb-sized arcs, sized by --U. --d diameter, --r and --b distance from the corner */
+#fpad button,#hud.fight #pad button{width:max(44px,calc(var(--d)*var(--U)));height:max(44px,calc(var(--d)*var(--U)));right:calc(var(--e) + var(--r)*var(--U) + var(--sar));bottom:calc(var(--e) + var(--b)*var(--U) + var(--sab))}
+.touch #hud.duel #pad button{width:max(44px,calc(var(--d)*var(--U)));height:max(44px,calc(var(--d)*var(--U)));margin:0;border-width:2px;font-size:max(11.5px,calc(12.5*var(--U)))}
+#fpad button{font-size:max(11.5px,calc(12.5*var(--U)))}#fpad svg{width:calc(24*var(--U));height:calc(24*var(--U))}
+.f-light{--d:96;--r:4;--b:4}.f-heavy{--d:66;--r:10;--b:108}.f-dodge{--d:66;--r:108;--b:2}#hud.duel #pad #jump{--d:66;--r:86;--b:78}#hud.duel #pad #sprint{--d:58;--r:182;--b:2}.f-block{--d:62;--r:160;--b:68}.f-a1{--d:58;--r:84;--b:152}.f-a2{--d:58;--r:18;--b:182}.f-a3{--d:58;--r:148;--b:138}.f-skill{--d:52;--r:210;--b:120}.f-swap{--d:54;--r:230;--b:56}.f-portal{--d:52;--r:84;--b:218}
+.phone.port #hud.duel #pad #sprint{--r:176}.phone.port .f-skill{--r:146;--b:204}.phone.port .f-swap{--r:16;--b:248}.phone.port .f-portal{--r:84;--b:218}
+/* two or fewer controls (streets, prison, island): the walking pair */
+.touch #hud.fight:not(.duel) #pad{position:absolute;display:flex}.touch #hud.fight:not(.duel) #pad button{position:static;--d:80}.touch #hud.fight:not(.duel) #pad #jump{--d:92;margin-bottom:calc(14*var(--U))}
+.phone .c-me{width:min(260px,43vw);padding:7px 9px;gap:5px}.phone .c-me .c-w{font-size:12px}.phone .c-foe,.phone .c-foe.boss{left:auto;right:calc(66px + var(--sar));transform:none;width:min(240px,29vw)!important;top:calc(12px + var(--sat));font-size:13px}.phone .c-foe b,.phone .c-foe.boss b{font-size:14px;line-height:1.1;display:block}
+.phone .c-wave{right:calc(14px + var(--sar));top:calc(66px + var(--sat));font-size:13px;max-width:44vw;text-align:end}
+.phone.port .c-big{top:31%;font-size:30px}.phone:not(.port) .c-big{top:27%;font-size:30px}
+.phone.port .c-port{top:calc(148px + var(--sat))}.phone:not(.port) .c-port{top:calc(124px + var(--sat))}
+.phone .c-dec{min-width:0;width:min(340px,80vw)}.phone.port .c-dec{top:calc(190px + var(--sat))}
+/* story and prison */
+.phone .s-goal{max-width:calc(100vw - 92px - var(--sal) - var(--sar));padding:7px 12px;font-size:14px}.phone:not(.port) .s-goal{max-width:46vw}
+.touch .s-act{left:auto;transform:none;right:calc(var(--e) + var(--sar));bottom:calc(var(--e) + 118*var(--U) + var(--sab));max-width:min(50vw,330px);white-space:normal;line-height:1.2;min-height:52px}
+.phone .s-box{padding:11px 15px;gap:7px;max-height:62dvh;overflow-y:auto;touch-action:pan-y}.phone .s-box p{font-size:15.5px;line-height:1.42}.touch .s-box{width:min(860px,calc(100vw - 28px - var(--sal) - var(--sar)))}.touch:not(.port) #story.walk .s-box,.touch:not(.port) #jail .s-box{left:auto;right:calc(var(--e) + var(--sar));transform:none;width:min(480px,41vw);bottom:calc(var(--e) + var(--sab))}.phone:not(.port) #story.walk .s-goal,.phone:not(.port) #jail .s-goal{max-width:36vw}
+/* live matches */
+.phone .m-top{left:calc(12px + var(--sal));transform:none;width:calc(100vw - 84px - var(--sal) - var(--sar));padding:6px 12px}.phone .m-top b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:3px}.phone .m-top .row{flex-wrap:nowrap}.phone .m-top .sm{flex:none}
+.phone .m-pl{width:auto;left:calc(12px + var(--sal));right:calc(12px + var(--sar));top:calc(72px + var(--sat));grid-template-columns:1fr 1fr;padding:4px;gap:1px;font-size:13px}.phone .m-pl>div{padding:3px 7px}
+.phone .m-low{left:calc(12px + var(--sal));right:calc(12px + var(--sar));width:auto;max-height:calc(100dvh - 210px - var(--sat) - var(--sab))}
+.phone:not(.port) .m-top{width:calc(48vw - 66px - var(--sal))}.phone:not(.port) .m-x{right:auto;left:calc(48vw - 46px)}.phone:not(.port) .m-pl{right:auto;width:calc(48vw - 14px - var(--sal))}.phone:not(.port) .m-low{left:calc(49vw + 2px);right:calc(10px + var(--sar));max-height:calc(100dvh - 20px - var(--sat) - var(--sab));bottom:calc(8px + var(--sab))}
+/* inspection bench */
+.phone.port .b-side{left:calc(12px + var(--sal));right:calc(12px + var(--sar));top:calc(84px + var(--sat))}
+.phone:not(.port) .b-top{right:auto;width:min(340px,44vw)}.phone:not(.port) .b-side{left:auto;top:calc(12px + var(--sat));width:min(300px,38vw)}.phone:not(.port) .b-top h2{font-size:18px;line-height:1.1}
+.phone:not(.port) .b-bot{width:min(560px,calc(100vw - 40px - var(--sal) - var(--sar)))}
+/* dressing room */
+#fit .f-t{flex-wrap:wrap;overflow:visible}
+.phone #fit .f-t .btn{flex:1 1 auto;padding:6px 10px;font-size:13.5px}.phone .f-b{padding:8px 12px;gap:7px}.phone .f-h{padding:8px 12px 6px}.phone .f-h h2{font-size:19px}
+.phone.port #fit{top:40dvh;left:calc(10px + var(--sal));right:calc(10px + var(--sar))}.phone #fit .f-in{flex:1;overflow-y:auto;display:flex;flex-direction:column;touch-action:pan-y;overscroll-behavior:contain}.phone #fit .f-l{overflow:visible;flex:none}
+.phone:not(.port) #fit{left:auto;width:min(420px,56vw);top:calc(8px + var(--sat));bottom:calc(8px + var(--sab))}
+.phone .f-p{display:grid;grid-template-columns:repeat(3,1fr);gap:6px!important}.phone .f-p>span{flex-wrap:nowrap;gap:3px!important}.phone .f-p .btn{padding:4px;flex:1;font-size:12.5px}.phone .f-b>.sm.mut{display:none}
+/* arcade */
+#arcade .g-ui{padding:calc(12px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal))}.g-card{max-height:100%}
+.phone #meal{width:auto;left:calc(12px + var(--sal));right:calc(12px + var(--sar));transform:none}
+/* device check */
+.dev{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}.dev dt{color:var(--mut)}.dev dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.phone .grid:has(>.item){grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.phone.big{font-size:16.5px}
+.phone.port .a-b{max-height:calc(100dvh - 200px - var(--sat) - var(--sab));overflow-y:auto;touch-action:pan-y}
+.phone.port #fpad,.phone.port #hud.duel{--U:calc(clamp(.8px,.256vmin,1.12px)*min(var(--ts),1.08))}
+.phone .body{overflow-wrap:break-word}.phone .body .tabs .btn{padding-left:10px;padding-right:10px}
+.phone .a-top .btn,.touch .a-top .btn{background:var(--panel)}
+.phone:not(.port) .m-top b{font-size:15.5px}
+.phone:not(.port) .a-b input[type=number]{width:92px!important;padding:6px;font-size:18px!important}.phone:not(.port) .a-b input~.btn.gold{flex:1 1 100%}
+/* movement test area */
+.phone .ct-me{width:min(250px,calc(100vw - 206px - var(--sal) - var(--sar)));padding:7px 11px;font-size:14px}.phone:not(.port) .ct-me{width:min(230px,36vw)}.phone .ct-n{padding:6px 11px;font-size:14px}.ct-msg{top:calc(134px + var(--sat))}
+.editing #court,.editing #where,.editing #purse{visibility:hidden}
+.phone.port #ask{top:calc(170px + var(--sat));left:calc(14px + var(--sal));transform:none;width:calc(100vw - 100px)}.phone:not(.port) #ask{top:calc(62px + var(--sat));width:min(340px,38vw)}.touch:not(.phone) #ask{top:calc(140px + var(--sat))}
+.phone.port #circ{top:calc(196px + var(--sat))}#ask .row .btn{flex:1 1 40%;padding:9px 8px}body:has(#ask:not([hidden])) #prompt{visibility:hidden}
+.touch .f-v .btn,.touch #fit .f-p .btn{min-height:44px}
+.phone #fit.has .f-p,.phone #fit.arm .f-v,.phone #fit.arm .f-d,.phone.port #fit.pv .f-v{display:none}.phone .f-v .btn{padding:4px 3px;font-size:13px}.phone .f-b{max-height:60%;overflow-y:auto}
+
+.phone .c-fx span{font-size:11.5px;padding:2px 7px}.phone .c-port{top:calc(150px + var(--sat))!important}#fpad button>b{font-size:20px}#fpad span{font-size:max(10.5px,calc(11.5*var(--U)))}

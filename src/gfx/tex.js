@@ -1,0 +1,32 @@
+// Canvas atlas: signage, posters, paintings and arcade screens are drawn once and share one texture. No image files.
+import { rng } from '../core/math.js';
+const S = 2048, H = 2560; const DISPLAY = '"Josefin Sans","Century Gothic","Avenir Next",Futura,sans-serif', BODY = 'Figtree,"Segoe UI",system-ui,sans-serif';
+export class Atlas {
+  constructor() { this.c = document.createElement('canvas'); this.c.width = S; this.c.height = H; this.g = this.c.getContext('2d'); this.y = 4; this.shelves = []; this.seen = new Map(); }
+  /** Shelf packer: reuse the tightest open shelf, otherwise open a new one */
+  slot(w, h) {
+    w = Math.ceil(w); h = Math.ceil(h); let best = null; for (const s of this.shelves) if (s.x + w + 6 <= S && h <= s.h && h >= s.h * 0.6 && (!best || s.h < best.h)) best = s;
+    if (!best) { if (this.y + h + 4 > H) { for (const s of this.shelves) if (s.x + w + 6 <= S && h <= s.h && (!best || s.h < best.h)) best = s; if (!best) throw new Error('Atlas is full'); } else { best = { x: 4, y: this.y, h }; this.shelves.push(best); this.y += h + 6; } }
+    const r = { x: best.x, y: best.y, w, h }; best.x += w + 6; r.uv = [(r.x + 0.5) / S, 1 - (r.y + h - 0.5) / H, (r.x + w - 0.5) / S, 1 - (r.y + 0.5) / H]; return r;
+  }
+  draw(w, h, fn, key) { if (key && this.seen.has(key)) return this.seen.get(key); const r = this.slot(w, h), g = this.g; g.save(); g.translate(r.x, r.y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); fn(g, w, h); g.restore(); if (key) this.seen.set(key, r.uv); return r.uv; }
+  /** Lettering. bg null = cut-out letters */
+  text(t, o = {}) {
+    const { w = 512, h = 96, fg = '#ffe2a8', bg = null, size = h * 0.62, sub = '', weight = 600, font = DISPLAY, ls = 0.06, border = null } = o;
+    return this.draw(w, h, (g) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } else g.clearRect(0, 0, w, h); if (border) { g.strokeStyle = border; g.lineWidth = Math.max(2, h * 0.03); g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h - h * 0.14); }
+      let s = size; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg; const set = () => { g.font = `${weight} ${s}px ${font}`; try { g.letterSpacing = `${s * ls}px`; } catch { } }; set(); while (g.measureText(t).width > w * 0.92 && s > 8) { s *= 0.94; set(); } g.fillText(t, w / 2, sub ? h * 0.40 : h * 0.55); if (sub) { g.font = `500 ${h * 0.2}px ${BODY}`; try { g.letterSpacing = '1px'; } catch { } g.globalAlpha = 0.85; g.fillText(sub, w / 2, h * 0.78, w * 0.92); g.globalAlpha = 1; } }, 'T' + t + JSON.stringify(o));
+  }
+  /** Original generative paintings, six styles */
+  art(n, w = 200, h = 150) {
+    return this.draw(w, h, (g) => { const r = rng('art' + n), pals = [['#f2c879', '#d8683f', '#7b2f4b', '#1f2447'], ['#dff1ea', '#6fb7ad', '#1f6470', '#0d2a3b'], ['#f7e6d0', '#e39b7b', '#a34b5b', '#3c2347'], ['#e9eef7', '#8fa9d6', '#3d5b9e', '#14213f'], ['#f6eab8', '#a7b761', '#4c7445', '#1d3527'], ['#f5d6e6', '#c77dbb', '#6b3fa0', '#241a4a']], p = pals[n % 6]; const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, p[3]); sky.addColorStop(0.55, p[1]); sky.addColorStop(1, p[0]); g.fillStyle = sky; g.fillRect(0, 0, w, h); const k = n % 5;
+      if (k === 0 || k === 3) { g.fillStyle = p[0]; g.beginPath(); g.arc(w * r.range(0.3, 0.7), h * 0.42, h * 0.16, 0, 7); g.fill(); for (let l = 0; l < 4; l++) { g.fillStyle = p[Math.min(3, 1 + (l >> 1) + (l > 2 ? 1 : 0))]; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(0, h); let y = h * (0.5 + l * 0.12); for (let x = 0; x <= w; x += 6) { y += r.range(-3.2, 3.2); g.lineTo(x, y + Math.sin(x * 0.03 + l * 2) * 9); } g.lineTo(w, h); g.fill(); } }
+      else if (k === 1) { for (let i = 0; i < 26; i++) { g.fillStyle = r.pick(p); g.globalAlpha = r.range(0.3, 0.8); g.beginPath(); g.arc(r() * w, r() * h, r.range(5, 34), 0, r.range(2, 7)); g.fill(); } }
+      else if (k === 2) { for (let i = 0; i < 9; i++) { const x = w * (i + 0.5) / 9, t = r.range(0.25, 0.8) * h; g.fillStyle = r.pick(p); g.globalAlpha = 0.85; g.fillRect(x - w * 0.045, h - t, w * 0.09, t); g.beginPath(); g.arc(x, h - t, w * 0.045, 0, 7); g.fill(); } }
+      else { g.lineWidth = 3; for (let i = 0; i < 22; i++) { g.strokeStyle = r.pick(p); g.globalAlpha = 0.7; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * (i / 22) + Math.sin(x * 0.04 + i * 0.6) * 14); g.stroke(); } }
+      g.globalAlpha = 0.10; for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? '#fff' : '#000'; g.fillRect(r() * w, r() * h, r.range(2, 14), 1); } }, `art${n}_${w}_${h}`);
+  }
+  arcade(n) { return this.draw(96, 80, (g, w, h) => { const r = rng('arc' + n); g.fillStyle = ['#0a1030', '#200a30', '#04242a', '#2a0f0a'][n % 4]; g.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { g.fillStyle = '#ffffff55'; g.fillRect(Math.floor(r() * 24) * 4, Math.floor(r() * 20) * 4, 2, 2); } const c = ['#ffd34d', '#4df0ff', '#ff5fae', '#7dff6a']; for (let k = 0; k < 5; k++) { const x = 8 + k * 17, y = 12 + (k % 2) * 8; g.fillStyle = c[(n + k) % 4]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (r() > 0.35) { g.fillRect(x + i * 2, y + j * 2, 2, 2); g.fillRect(x + 14 - i * 2, y + j * 2, 2, 2); } } g.fillStyle = c[n % 4]; g.fillRect(40, 66, 16, 4); g.fillRect(46, 60, 4, 8); g.fillStyle = '#fff'; g.fillRect(47, 40, 2, 10); }, 'arc' + n); }
+  goods(n) { return this.draw(160, 80, (g, w, h) => { const r = rng('goods' + n); g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h); const c = ['#e2574c', '#f2b134', '#3aa6a0', '#3f6fb5', '#8bbf56', '#c86fb0', '#f7f7f2', '#5b3a29']; for (let row = 0; row < 2; row++) { let x = 2; while (x < w - 8) { const bw = r.int(8, 15), bh = r.int(24, 35), y = row * 40 + 38 - bh; g.fillStyle = r.pick(c); g.fillRect(x, y, bw, bh); g.fillStyle = '#ffffffcc'; g.fillRect(x + 1.5, y + bh * 0.35, bw - 3, bh * 0.28); g.fillStyle = '#00000022'; g.fillRect(x + bw - 2, y, 2, bh); x += bw + 1; } g.fillStyle = '#b8ab93'; g.fillRect(0, row * 40 + 38, w, 2); } }, 'goods' + n); }
+  books(n) { return this.draw(160, 64, (g, w, h) => { const r = rng('bk' + n); g.fillStyle = '#20140c'; g.fillRect(0, 0, w, h); let x = 1; while (x < w - 4) { const bw = r.int(4, 10), bh = r.int(42, 60); g.fillStyle = r.pick(['#7b2d26', '#27476e', '#2d5b46', '#8a6a2f', '#5a3769', '#3b3b46', '#a3794b']); g.fillRect(x, h - bh, bw, bh); g.fillStyle = '#e8c97a'; g.fillRect(x + 1, h - bh + 8, bw - 2, 1.5); g.fillRect(x + 1, h - 12, bw - 2, 1.5); x += bw + 0.6; } }, 'bk' + n); }
+}
+export { DISPLAY, BODY };
