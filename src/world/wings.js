@@ -4,6 +4,7 @@ import { STAGE, ARMORY } from './stagePlace.js';
 import { MALL } from './mallPlace.js';
 import { HOTEL } from './hotelPlace.js';
 import { WELL } from './wellPlace.js';
+import { LAGOON } from './lagoonPlace.js';
 import { ROOMSW } from './roomsPlace.js';
 import { SKY } from './skyPlace.js';
 import { SERV } from './servPlace.js';
@@ -14,7 +15,7 @@ import { LAST, CREATOR } from './storyPlaces.js';
 import { ARCADE } from './arcadePlace.js';
 import { SECRET } from './secretPlace.js';
 import { DIMS } from './dimPlace.js';
-const DEFS = [ARCADE, SECRET, LAST, CREATOR, MUSEUM, ARCHIVE, LAB, CLUB, OBS, DEEP, STAGE, ARMORY, MALL, HOTEL, WELL, ROOMSW, SKY, SERV, PORTAL, E314, E770, E001, E110, ...DIMS];
+const DEFS = [ARCADE, SECRET, LAST, CREATOR, MUSEUM, ARCHIVE, LAB, CLUB, OBS, DEEP, STAGE, ARMORY, MALL, HOTEL, WELL, LAGOON, ROOMSW, SKY, SERV, PORTAL, E314, E770, E001, E110, ...DIMS];
 /** Lift stops of the tower: where you step out on each floor */
 const OUT = [[-4.2, -10], [-4.2, -10], [-4.2, -10], [-4.2, -10], [-4.2, -10], [-4.2, -10.4]];
 export class Wings {

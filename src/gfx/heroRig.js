@@ -82,6 +82,9 @@ export const GESTURES = {
   g_line: (t0, p, a, sit) => { const t = Date.now() / 1000 % 3600, k = t * 5, b = Math.floor(k / 6.28319) % 4, s = S(k); return { uaLX: b < 2 ? 1.2 + s * .5 : 2.6, uaRX: b < 2 ? 1.2 - s * .5 : 2.6, uaLZ: b === 3 ? -.6 + s * .4 : -.2, uaRZ: b === 3 ? .6 + s * .4 : .2, faLX: b < 2 ? 1.2 : .4, faRX: b < 2 ? 1.2 : .4, '+chestY': b % 2 ? s * .35 : 0, ...(sit ? {} : { thLX: Math.max(0, s) * .7, shLX: -.2 - Math.max(0, s) * .9, thRX: Math.max(0, -s) * .7, shRX: -.2 - Math.max(0, -s) * .9, '+hipsTy': Math.abs(s) * .04 }) }; },
   g_crowd: (t0, p, a, sit) => { const k = Math.max(0, S(Date.now() / 1000 * 2.2)); return { uaLX: 2.9 * k + .2, uaRX: 2.9 * k + .2, uaLZ: -.2, uaRZ: .2, faLX: .3, faRX: .3, '+headX': .12 * k, ...(sit ? {} : { '+hipsTy': k * .05 - (1 - k) * .06, thLX: (1 - k) * .4, thRX: (1 - k) * .4, shLX: -(1 - k) * .8, shRX: -(1 - k) * .8 }) }; },
   g_clap: (t0, p, a, sit) => { const k = Date.now() / 1000 * 4.4, c = Math.abs(S(k)); return { uaLX: 1.05, uaRX: 1.05, uaLY: -.75 + c * .55, uaRY: .75 - c * .55, faLX: 1.05, faRX: 1.05, '+headZ': S(k * .5) * .10, ...(sit ? {} : { '+hipsZ': S(k * .5) * .08, thLX: Math.max(0, S(k * .5)) * .4, shLX: -Math.max(0, S(k * .5)) * .7, thRX: Math.max(0, -S(k * .5)) * .4, shRX: -Math.max(0, -S(k * .5)) * .7 }) }; },
+  // hands on a machine
+  a_play: (t, p, a, sit, sd) => ({ uaLX: .75, uaRX: .75, uaLY: -.25, uaRY: .25, faLX: 1.05 + S(t * 9 + sd) * .10, faRX: 1.05 + S(t * 13 + sd) * .16, hRX: -.3, hLX: -.3, '+chestX': -.10, '+headX': -.12 + S(t * 2.1 + sd) * .04, '+hipsZ': S(t * 1.4 + sd) * .03 }),
+  a_drive: (t, p, a, sit, sd) => { const k = S(t * 1.7 + sd) * .5 + S(t * 3.1) * .2; return { uaLX: 1.05 + k * .22, uaRX: 1.05 - k * .22, uaLY: -.15, uaRY: .15, faLX: .62, faRX: .62, '+chestZ': k * .12, '+headZ': k * .10, '+headX': -.05, ...(sit ? {} : { hipsTy: -.30, thLX: 1.35, thRX: 1.35, shLX: -1.35, shRX: -1.35 }) }; },
   think: (t, p) => ({ uaRX: .95, uaRZ: -.15, faRX: 2.15, hRX: -.2, '+headX': -.06, '+headZ': .1, uaLX: .5, uaLZ: .4, faLX: 1.5 }),
   dance: (t, p, a, sit, sd) => { const k = S(t * 7 + sd), q = S(t * 3.5 + sd); return { uaLX: 1.5 + k * .8, uaRX: 1.5 - k * .8, uaLZ: -.5, uaRZ: .5, faLX: 1.1, faRX: 1.1, '+chestY': q * .3, '+headZ': k * .1, ...(sit ? {} : { '+hipsZ': q * .16, '+hipsTy': Math.abs(k) * .035, thLX: .2 + Math.max(0, k) * .5, shLX: -.4 - Math.max(0, k) * .6, thRX: .2 + Math.max(0, -k) * .5, shRX: -.4 - Math.max(0, -k) * .6 }) }; },
   salute: (t, p) => ({ uaRX: 1.35, uaRZ: .75, faRX: 2.25, hRX: 0, '+chestX': .08, '+headX': .06 }),
@@ -191,6 +194,9 @@ export class HeroRig {
         T.uaLX = 2.6 - k * 1.4; T.uaRX = 2.6 - k * 1.4; T.uaLZ = -.2 - k * .9; T.uaRZ = .2 + k * .9; T.faLX = .3 + k * .9; T.faRX = .3 + k * .9;
         T.thLX = .25 * (1 - k); T.thRX = .25 * (1 - k); T.thLZ = -.35 * (1 - k); T.thRZ = .35 * (1 - k); T.shLX = -1.3 * (1 - k); T.shRX = -1.3 * (1 - k);
         T.headX = .55;
+      } else if (st.tread) { // on the spot: hands scull, legs pedal slowly; or, at an edge, push down and swing the legs over
+        const o = st.out; if (o >= 0) { const a = Math.min(1, o / .35), b = Math.max(0, (o - .35) / .65); T.uaLX = T.uaRX = 1.5 * a * (1 - b) + .1; T.faLX = T.faRX = .9 * a * (1 - b) + .2; T.uaLZ = -.25; T.uaRZ = .25; T.thLX = 1.5 * Math.sin(Math.PI * Math.min(1, b * 1.1)); T.shLX = -1.5 * Math.sin(Math.PI * Math.min(1, b * 1.1)); T.thRX = .3 * b; T.shRX = -.5 * b * (1 - b) * 3; T.spineX = -.35 * a * (1 - b); T.headX = .2; }
+        else { T.uaLX = .55 + c * .18; T.uaRX = .55 + c * .18; T.uaLZ = -.75 - s * .28; T.uaRZ = .75 + s * .28; T.faLX = .7 + c * .25; T.faRX = .7 + c * .25; T.thLX = .45 + s * .35; T.thRX = .45 - s * .35; T.shLX = -.9 - c * .4; T.shRX = -.9 + c * .4; T.thLZ = -.12; T.thRZ = .12; T.headX = .08; T.headY = Math.sin(t * .6 + this.seed) * .3; T.chestX = .05; }
       } else {
         T.uaLX = ph % (Math.PI * 2); T.uaRX = (ph + Math.PI) % (Math.PI * 2); T.faLX = .25; T.faRX = .25;
         T.thLX = Math.sin(ph * 2.2) * .32; T.thRX = -Math.sin(ph * 2.2) * .32; T.shLX = -.25; T.shRX = -.25; T.ftLX = .6; T.ftRX = .6;
@@ -232,8 +238,8 @@ export class HeroRig {
       T.headY += y * .55; T.chestY += y * .28; T.spineY += y * .17; T.headX += pch * .75; T.chestX += pch * .15; }
     // ---- blend
     const kk = 1 - Math.exp(-dt * (st.mv?.act ? 30 : st.air ? 10 : 12) * (this.g ? 1.15 : 1));
-    for (const key of KEYS) { const d = T[key] - this.cur[key]; this.cur[key] += (key === 'uaLX' || key === 'uaRX') && swim && !st.under ? d : d * (dt ? kk : 1); }
-    if (swim && !st.under) { this.cur.uaLX = T.uaLX; this.cur.uaRX = T.uaRX; }
+    for (const key of KEYS) { const d = T[key] - this.cur[key]; this.cur[key] += (key === 'uaLX' || key === 'uaRX') && swim && !st.under && !st.tread ? d : d * (dt ? kk : 1); }
+    if (swim && !st.under && !st.tread) { this.cur.uaLX = T.uaLX; this.cur.uaRX = T.uaRX; }
     return this.solve();
   }
   /** Jump, fall and landing poses laid over the walk/run/sprint cycle. Every weight eases, so nothing snaps. */

@@ -11,7 +11,7 @@ export class FollowCamera {
   }
   update(dt, big) {
     const p = this.p, tall = clamp((0.95 - innerWidth / innerHeight) / 0.4), talk = p.talking ? 0.3 : 0; p.tall = damp(p.tall ?? tall, tall + talk, 6, dt);
-    const h = (p.seat ? 1.15 : 1.52) - p.tall * 0.42, y = p.camY = p.snap || Math.abs(p.camY - p.y) > 1.6 ? p.y : damp(p.camY, p.y, p.air ? 9 : 16, dt), cp = Math.cos(p.camPitch), d = [Math.sin(p.camYaw) * cp, Math.sin(p.camPitch), Math.cos(p.camYaw) * cp];
+    const wet = p.wetK = damp(p.wetK || 0, p.swim ? 1 : 0, 8, dt), h0 = (p.seat ? 1.15 : 1.52) - p.tall * 0.42, h = h0 + ((p.under ? 0.95 : 1.62) - h0) * wet, y = p.camY = p.snap || Math.abs(p.camY - p.y) > 1.6 ? p.y : damp(p.camY, p.y, p.air ? 9 : 16, dt), cp = Math.cos(p.camPitch), d = [Math.sin(p.camYaw) * cp, Math.sin(p.camPitch), Math.cos(p.camYaw) * cp];
     // over-the-shoulder pivot; beside a wall the shoulder moves in first, so the pivot itself is never inside it
     const head = [p.x, y + h, p.z], sh = 0.32 * clamp(p.dist / 4, 0.3, 1), side = [Math.cos(p.camYaw), 0, -Math.sin(p.camYaw)], room = Math.max(0, Math.min(sh, p.w.ray(head, side, sh + NEAR + 0.05) - NEAR - 0.05)); p.shoulder = p.snap || room < (p.shoulder ?? sh) ? room : damp(p.shoulder, room, 6, dt); const o = [head[0] + side[0] * p.shoulder, head[1], head[2] + side[2] * p.shoulder];
     const want = (p.dist + (big ? 1.2 : 0)) * (1 + 0.12 * tall), k = clamp(this.reach(o, d, want + 0.3) - 0.28, 0.05, want); p.cd = p.snap || k < p.cd ? k : damp(p.cd, k, 5, dt); p.snap = false; // in at once, out gently

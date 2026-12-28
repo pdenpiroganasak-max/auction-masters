@@ -62,6 +62,15 @@ export class Character {
   }
   /** Forward roll about the body's middle, 0..1 */
   roll(k) { const a = k * Math.PI * 2, h = 0.62 * this.scale / 1.16, R = Character.R ||= m4.ident(), B = Character.B ||= m4.ident(); m4.trs(B, this.x, this.y + h, this.z, this.yaw + Math.PI, this.scale, -a); m4.trs(R, 0, -h / this.scale, 0); m4.mul(this.m, B, R); }
-  place() { m4.trs(this.m, this.x, this.y + (this.lift || 0) - (this.sit ? 0.194 * this.scale : 0), this.z, this.yaw + Math.PI, this.scale); }
+  /** In the water: upright while floating, flat while swimming, nose down while diving. out 0..1: pulling up over an edge. */
+  swim(dt, sp = 0, under = false, lean = 0, out = -1, wl = null) {
+    const go = out >= 0 ? 0 : Math.min(1, sp / 1.1), k = 1 - Math.exp(-Math.min(dt, 0.1) * 5); this.tilt = (this.tilt || 0) + ((under ? 0.55 + go * 0.95 + lean : go * 1.38) - (this.tilt || 0)) * k; this.lift2 = (this.lift2 || 0) + ((under ? 0 : go * 0.30) - (this.lift2 || 0)) * k; this.riding = 0; this.inWater = 1; void wl;
+    this.rig.update(Math.min(dt, 0.05), out >= 0 ? { speed: 0, swim: true, tread: true, out } : { speed: sp, swim: true, under, tread: !under && go < 0.35, turn: 0 }); this.leaned(this.tilt, this.lift2);
+  }
+  /** Turned forward by a about the middle of the body, and raised by up */
+  leaned(a, up = 0) { const h = 0.62 * this.scale / 1.16, R = Character.R ||= m4.ident(), B = Character.B ||= m4.ident(); m4.trs(B, this.x, this.y + h + up, this.z, this.yaw + Math.PI, this.scale, -a); m4.trs(R, 0, -h / this.scale, 0); m4.mul(this.m, B, R); }
+  /** Back on land: the lean fades out */
+  dry(dt) { if (!this.inWater) return; const k = Math.exp(-Math.min(dt, 1) * 9); this.tilt *= k; this.lift2 *= k; if (this.tilt < 0.02) { this.tilt = this.lift2 = 0; this.inWater = 0; } }
+  place() { if (this.inWater && this.tilt > 0.02) return this.leaned(this.tilt, this.lift2); m4.trs(this.m, this.x, this.y + (this.lift || 0) - (this.sit ? 0.194 * this.scale : 0), this.z, this.yaw + Math.PI, this.scale); }
   play(n, d, a) { return this.rig.play(n, d, a); }
 }

@@ -12,7 +12,7 @@ export const QUALITY = {
 };
 const IDENT = m4.ident(), LO = [0, 0, 0], HI = [0, 0, 0];
 const DISCARD = (gl) => [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]; // phones can skip writing these out
-const CALM = [1, 1, 1, 1];
+const CALM = [1, 1, 1, 1], CALM0 = [0, 0, 0, 0];
 export class Renderer {
   constructor(canvas, quality = 'medium') {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -69,7 +69,7 @@ export class Renderer {
   }
   common(pr, sc, vp) {
     const gl = this.gl, u = pr.u; gl.useProgram(pr.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uSh, false, this.shVP); gl.uniform3fv(u.uCam, sc._eye); gl.uniform1f(u.uTime, sc.time); const k = sc.sky; gl.uniform3fv(u.uSunDir, k.sunDir); gl.uniform3fv(u.uSunCol, k.sunCol); gl.uniform3fv(u.uZen, k.zen); gl.uniform3fv(u.uHor, k.hor); gl.uniform1f(u.uNight, k.night);
-    gl.uniform1i(u.uNoise, 0); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uScreen, 2); gl.uniform1i(u.uRefl, 3); gl.uniform1i(u.uShadow, 4); gl.uniform2f(u.uRes, this.rw, this.rh); gl.uniform1f(u.uClip, sc._clip); gl.uniform1f(u.uHasRefl, sc._refl); gl.uniform1f(u.uReflY, sc.reflY); gl.uniform1f(u.uShOn, sc._sh); gl.uniform1f(u.uGlassPass, 0); gl.uniform4f(u.uTint, 1, 1, 1, 1); gl.uniform1f(u.uFlash, 0); gl.uniform1f(u.uRimK, 0); pr.env = null; pr.li = null;
+    gl.uniform1i(u.uNoise, 0); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uScreen, 2); gl.uniform1i(u.uRefl, 3); gl.uniform1i(u.uShadow, 4); gl.uniform2f(u.uRes, this.rw, this.rh); gl.uniform1f(u.uClip, sc._clip); gl.uniform1f(u.uHasRefl, sc._refl); gl.uniform1f(u.uReflY, sc.reflY); gl.uniform1f(u.uShOn, sc._sh); gl.uniform1f(u.uGlassPass, 0); gl.uniform4f(u.uTint, 1, 1, 1, 1); gl.uniform1f(u.uFlash, 0); gl.uniform1f(u.uRimK, 0); if (u.uWater) gl.uniform4fv(u.uWater, sc.water || CALM0); if (u.uBasin) gl.uniform4fv(u.uBasin, sc.basin || CALM0); if (u.uRip && sc.rip) gl.uniform4fv(u.uRip, sc.rip); pr.env = null; pr.li = null;
   }
   env(pr, e, lights) {
     const gl = this.gl, u = pr.u; if (pr.env !== e) { pr.env = e; gl.uniform3fv(u.uAmbU, e.up); gl.uniform3fv(u.uAmbD, e.dn); gl.uniform3fv(u.uKeyDir, e.keyDir); gl.uniform3fv(u.uKeyCol, e.keyCol); gl.uniform1f(u.uCeil, e.ceil); gl.uniform1f(u.uOutdoor, e.outdoor ? 1 : 0); }

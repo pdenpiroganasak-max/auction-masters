@@ -1,0 +1,48 @@
+// Games that are played with the whole body, on the spot, in the 3D world: Light Steps, Hoop Alley and Diving for Rings. Scores go to the same boards as every other game.
+import { Geo, M, tint } from '../gfx/geo.js';
+import { m4, clamp } from '../core/math.js';
+import { MORE } from '../life/arcade2.js';
+import { inside } from './swim.js';
+const PI = Math.PI, S = Math.sin, C = Math.cos, glow = (c, e) => tint(M.whiteGlow, c, { e });
+/** One running game in a wing. W.fg holds it; the wing's tick calls tick(). */
+export class FloorGame {
+  constructor(W, id, o) { this.W = W; this.id = id; this.o = o; this.t = 0; this.score = 0; this.cd = 3; this.left = o.time; this.hits = 0; this.run = 0; W.fg = this; this.bar(); W.g.ui.closeAll(); }
+  bar() { const h = this.W.el; let e = this.el = h.querySelector('.fg'); if (!e) { e = this.el = document.createElement('div'); e.className = 'fg chip'; h.append(e); } e.innerHTML = '<span>Time left</span><b class="num"></b><span>Score</span><b class="num gold-t"></b><button class="btn sm" data-a="fg-stop">Stop</button>'; e.hidden = false; }
+  show() { const [a, b] = this.el.querySelectorAll('b'), x = this.cd > 0 ? String(Math.ceil(this.cd)) : String(Math.max(0, Math.ceil(this.left))), y = String(Math.round(this.score)); if (a.textContent !== x) { a.textContent = x; if (this.cd > 0) this.W.g.snd.play('tick'); } if (b.textContent !== y) b.textContent = y; }
+  tick(dt) { if (this.W.g.ui.open()) return; if (this.cd > 0) { this.cd -= dt; if (this.cd <= 0) { this.W.g.snd.play('good'); this.begin?.(); } this.show(); return; } this.t += dt; this.left -= dt; this.play(dt); this.show(); if (this.left <= 0) this.done(); }
+  stop() { this.over = true; this.W.fg = null; this.el.hidden = true; this.end?.(); }
+  done() { const raw = this.final ? this.final() : Math.round(this.score); this.stop(); this.W.g.arcade.floor(this.id, clamp(raw / MORE[this.id].par * 100, 0, 100), raw); }
+}
+const one = (W, k, f) => (W.fgm ||= {})[k] ||= (() => { const g = new Geo(); f(g); return W.g.rd.mesh(g); })();
+/** Twenty-five tiles. One is lit: be there before it goes out. Quick feet and long runs count more. */
+export class LightSteps extends FloorGame {
+  constructor(W, F) { super(W, 'steps', { time: 45 }); this.F = F; this.at = 12; this.fuse = 9; this.W.P.place(F.x, F.y || 0, F.z, F.yaw || PI); this.W.P.snap = true; }
+  begin() { this.next(); }
+  tile(x, z) { const F = this.F, i = Math.floor((x - F.x) / F.s + 2.5), j = Math.floor((z - F.z) / F.s + 2.5); return i < 0 || j < 0 || i > 4 || j > 4 ? -1 : j * 5 + i; }
+  next() { let n; const a = this.at % 5, b = Math.floor(this.at / 5); do n = Math.floor(Math.random() * 25); while (n === this.at || Math.abs(n % 5 - a) + Math.abs(Math.floor(n / 5) - b) > 5); this.from = this.at; this.at = n; this.full = this.fuse = Math.max(0.95, 2.5 - this.t * 0.030); this.bad = this.t > 12 ? [0, 0].map(() => Math.floor(Math.random() * 25)).filter((k) => k !== n && k !== this.from) : []; }
+  play(dt) { const P = this.W.P, g = this.W.g, k = P.y < (this.F.y || 0) + 0.25 ? this.tile(P.x, P.z) : -1; this.fuse -= dt; if (k === this.at) { this.run++; this.hits++; this.score += 20 + Math.round(30 * Math.max(0, this.fuse) / this.full) + Math.min(20, this.run * 2); g.snd.tone?.(330 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][this.run % 8] / 12), 0, 0.22, 0.10, 'triangle'); this.W.parts.burst(P.x, 0.2, P.z, 10, [0.4, 1, 0.9], { r: 0.5, speed: 1, size: 0.05, life: 0.6, up: 1.4, g: -2 }); this.next(); } else if (this.bad?.includes(k)) { this.bad = this.bad.filter((q) => q !== k); this.run = 0; this.score = Math.max(0, this.score - 25); g.snd.play('deny'); } else if (this.fuse <= 0) { this.run = 0; g.snd.play('click'); this.next(); } }
+}
+/** The floor itself, lit all day: it waits, breathes, and answers feet even when no game runs */
+export function lightFloor(W, F) {
+  W.floorF = F; F.d = []; const mk = (c, e) => one(W, 'tile' + c + e, (g) => { g.box(0, 0, 0, F.s - 0.06, 0.03, F.s - 0.06, glow(c, e), 0.01); }); F.k = { off: mk('#2a2f6a', 40), on: mk('#5ae6d3', 210), warn: mk('#ffc65c', 200), bad: mk('#ff4a5a', 170), foot: mk('#ff8fd0', 130), dim: mk('#4a4fa8', 70) }; for (let i = 0; i < 25; i++) F.d.push(W.dynAdd({ mesh: F.k.off, x: F.x + (i % 5 - 2) * F.s, z: F.z + (Math.floor(i / 5) - 2) * F.s, y: (F.y || 0) + 0.004, cast: false, bound: 1.2 }));
+}
+export function lightTick(W) { const F = W.floorF; if (!F) return; const g = W.fg instanceof LightSteps ? W.fg : null, P = W.P, near = Math.hypot(P.x - F.x, P.z - F.z) < 30; if (!near) return; for (let i = 0; i < 25; i++) { const x = F.x + (i % 5 - 2) * F.s, z = F.z + (Math.floor(i / 5) - 2) * F.s, on = Math.abs(P.x - x) < F.s / 2 && Math.abs(P.z - z) < F.s / 2 && P.y < (F.y || 0) + 0.3; let k = 'off'; if (g && g.cd <= 0) k = i === g.at ? (g.fuse < g.full * 0.35 && Math.floor(W.t * 9) % 2 ? 'warn' : 'on') : g.bad?.includes(i) ? 'bad' : on ? 'foot' : 'off'; else { const a = Math.floor(W.t * 2.2), r = Math.max(Math.abs(i % 5 - 2), Math.abs(Math.floor(i / 5) - 2)); k = on ? 'foot' : (a + r) % 4 === 0 ? 'dim' : 'off'; } F.d[i].mesh = F.k[k]; } }
+/** Throw real balls at a hoop that wanders. Look where you want to throw; far shots and clean runs count more. */
+export class HoopAlley extends FloorGame {
+  constructor(W, H) { super(W, 'alley', { time: 45 }); this.H = H; this.balls = []; this.cool = 0; W.P.place(H.x, H.y || 0, H.z, H.yaw); W.P.camPitch = 0.05; W.P.snap = true; this.mk = one(W, 'ball', (g) => { g.sphere(0, 0, 0, 0.13, 0.13, 0.13, tint(M.leather, '#e0702a'), 18, 12); for (const a of [0, PI / 2]) g.at(0, 0, 0, a, (q) => q.torus(0, 0, 0, 0.131, 0.004, M.black, 24, 4, PI * 2, PI / 2)); }); }
+  /** Local frame: u to the right of the thrower, d away from him */
+  world(u, d) { const H = this.H, s = S(H.yaw), c = C(H.yaw); return [H.x + s * d - c * u, H.z + c * d + s * u]; }
+  throw() { if (this.cd > 0 || this.cool > 0 || this.over) return; this.cool = 0.55; const W = this.W, P = W.P, a = P.camYaw + PI, H = this.H, h = hoopAt(W, H), [hx, hz] = this.world(h.u, H.d), D = Math.hypot(hx - P.x, hz - P.z), y0 = (H.y || 0) + 1.75, T = 0.72 + D * 0.055, G = 9.8, lift = clamp(-P.camPitch - 0.02, -0.12, 0.14) * 6; const d = { x: P.x + S(a) * 0.3, y: y0, z: P.z + C(a) * 0.3, vx: S(a) * (D - 0.3) / T, vz: C(a) * (D - 0.3) / T, vy: (h.y - y0) / T + G * T / 2 + lift * 0.25, t: 0, D, o: W.dynAdd({ mesh: this.mk, x: P.x, y: y0, z: P.z, bound: 0.4 }) }; P.yaw = a; this.balls.push(d); W.g.hero.play('highfive', 0.7); W.g.snd.play('swing'); }
+  play(dt) { this.cool -= dt; const W = this.W, H = this.H, g = W.g; for (const b of this.balls) { const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) { const q = dt / n, py = b.y; b.vy -= 9.8 * q; b.x += b.vx * q; b.y += b.vy * q; b.z += b.vz * q; const h = hoopAt(W, H), [hx, hz] = this.world(h.u, H.d), r = Math.hypot(b.x - hx, b.z - hz); if (!b.in && !b.miss && py >= h.y && b.y < h.y) { if (r < 0.34) { b.in = true; this.run++; this.hits++; const v = (r < 0.13 ? 30 : 20) + Math.min(20, (this.run - 1) * 4); this.score += v; b.vx *= 0.15; b.vz *= 0.15; g.snd.play(r < 0.13 ? 'good' : 'click'); g.snd.play('clap'); W.parts.burst(hx, h.y, hz, 14, [1, 0.8, 0.4], { r: 0.3, speed: 1.4, size: 0.05, life: 0.7 }); } else if (r < 0.52) { b.miss = true; b.vy = 2.2; b.vx = (b.x - hx) * 4; b.vz = (b.z - hz) * 4; g.snd.play('click'); this.run = 0; } else { b.miss = true; this.run = 0; } } const [bx, bz] = this.world(0, H.d + 0.55); void bx; const s = S(H.yaw), c = C(H.yaw), dd = (b.x - H.x) * s + (b.z - H.z) * c; void bz; if (dd > H.d + 0.48 && !b.in && b.y > h.y - 0.35 && b.y < h.y + 1 && b.vx * s + b.vz * c > 0) { b.vx *= -0.35; b.vz *= -0.35; g.snd.play('click'); } if (b.y < (H.y || 0) + 0.13 && b.vy < 0) { b.y = (H.y || 0) + 0.13; b.vy *= -0.55; b.vx *= 0.8; b.vz *= 0.8; } } b.t += dt; m4.trs(b.o.m, b.x, b.y, b.z, b.t * 6); } this.balls = this.balls.filter((b) => { if (b.t < 2.6) return true; b.o.hidden = true; W.dynS.splice(W.dynS.indexOf(b.o), 1); return false; }); }
+  end() { for (const b of this.balls) { const i = this.W.dynS.indexOf(b.o); if (i >= 0) this.W.dynS.splice(i, 1); } this.balls = []; }
+}
+/** Where the hoop is now: it slides, and speeds up while somebody plays */
+export const hoopAt = (W, H) => { const g = W.fg instanceof HoopAlley && W.fg.H === H ? W.fg : null, k = g && g.cd <= 0 ? Math.min(1, g.t / 20) : 0; return { u: g ? S((g.t || 0) * (0.5 + 0 * k)) * 1.5 * k : 0, y: (H.y || 0) + 3.0 }; };
+/** Rings of light on the bottom and in the water. Dive, swim through, come up for air when you must. */
+export class RingDive extends FloorGame {
+  constructor(W, R) { super(W, 'rings', { time: 75 }); this.R = R; this.L = R.at.map(([x, y, z], i) => ({ x, y, z, i, got: false, o: W.dynAdd({ mesh: one(W, 'ring', (g) => { g.torus(0, 0, 0, 0.62, 0.07, glow('#ffc65c', 190), 40, 8, PI * 2, PI / 2); }), x, y, z, yaw: i, bound: 1, cast: false }) })); const [x, z, yaw] = R.start; W.P.place(x, 0, z, yaw); W.P.snap = true; }
+  play() { const P = this.W.P, cy = P.y + 0.62; for (const r of this.L) { if (r.got) continue; m4.trs(r.o.m, r.x, r.y + S(this.t * 1.4 + r.i) * 0.06, r.z, this.t * 0.7 + r.i); if (Math.hypot(P.x - r.x, P.z - r.z) < 0.85 && Math.abs(cy - r.y) < 0.85) { r.got = true; r.o.hidden = true; this.hits++; this.score += 100; this.W.g.snd.play('good'); this.W.parts.burst(r.x, r.y, r.z, 20, [1, 0.85, 0.4], { r: 0.5, speed: 1, size: 0.06, life: 0.9, up: 0.8, g: 0.4 }); } } if (this.L.every((r) => r.got)) this.done(); }
+  final() { return Math.round(this.score + (this.hits === this.L.length ? Math.max(0, this.left) * 10 : 0)); }
+  end() { for (const r of this.L) { const i = this.W.dynS.indexOf(r.o); if (i >= 0) this.W.dynS.splice(i, 1); } }
+}
+void inside;

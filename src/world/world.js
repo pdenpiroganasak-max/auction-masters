@@ -2,6 +2,7 @@
 import { brace } from './struts.js';
 import { Geo, M, tint } from '../gfx/geo.js';
 import { m4, clamp } from '../core/math.js';
+import { inside, pitRay } from './swim.js';
 export const H = 6, FY = (L) => (L - 1) * H; // level index: 0 = B1, 1..4 = floors, 5 = rooftop
 export const LEVELS = ['B1', '1', '2', '3', '4', 'R'];
 export const LEVEL_NAMES = ['Black Market', 'Grand Lobby & Main Auction', 'Shopping & Entertainment', 'Collector & Competition', 'Hotel & Recreation', 'Sky Lounge'];
@@ -52,6 +53,8 @@ export class World {
     for (const p of this.platforms || []) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && p.y <= y + 0.7 && p.y > g) g = p.y;
     const r = this.ramp(x, z, y); if (r && r.h > g) g = r.h; return g;
   }
+  /** The pool at this place, when y is near its water */
+  inPit(x, z, y) { return this.pits?.find((p) => y > p.y - 1.2 && y < p.top + 2 && inside(p, x, z)) || null; }
   /** Push a circle out of solid boxes. Returns [x,z] */
   collide(x, z, y, rad) {
     const L = levelOf(y); for (let it = 0; it < 3; it++) { let hit = false; for (const b of this.boxes[L]) { if (!b.on || b.y1 <= y + (b.stand ? 0.5 : b.land ? 0.06 : 0.35) || b.y0 >= y + 1.65) continue; const cx = clamp(x, b.x0, b.x1), cz = clamp(z, b.z0, b.z1), dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz; if (d2 >= rad * rad) continue; hit = true; if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (rad - d) / d; x += dx * k; z += dz * k; } else { const a = [x - b.x0, b.x1 - x, z - b.z0, b.z1 - z], i = a.indexOf(Math.min(...a)); if (i === 0) x = b.x0 - rad; else if (i === 1) x = b.x1 + rad; else if (i === 2) z = b.z0 - rad; else z = b.z1 + rad; } } if (!hit) break; }
@@ -59,6 +62,7 @@ export class World {
   }
   /** Distance along a ray before a camera-blocking surface */
   ray(o, d, max) {
+    { const p = this.inPit(o[0], o[2], o[1]); if (p && o[1] < p.wl) return pitRay(p, o, d, max); }
     let t = max; const L = levelOf(o[1] - 1); for (const l of [L, L + 1]) { if (l > 5) continue; for (const b of this.boxes[l]) { if (!b.cam || !b.on) continue; let t0 = 0, t1 = t; for (const [a, mn, mx] of [[0, b.x0, b.x1], [1, b.y0, b.y1], [2, b.z0, b.z1]]) { if (Math.abs(d[a]) < 1e-7) { if (o[a] < mn || o[a] > mx) { t0 = 1; t1 = 0; break; } continue; } let p = (mn - o[a]) / d[a], q = (mx - o[a]) / d[a]; if (p > q) [p, q] = [q, p]; t0 = Math.max(t0, p); t1 = Math.min(t1, q); } if (t0 <= t1 && t0 < t) t = t0; } }
     if (Math.abs(d[1]) > 1e-4) for (const l of [L, L + 1]) { if (l > 5) continue; for (const y of [FY(l), FY(l) - 0.5]) { const k = (y - o[1]) / d[1]; if (k > 0 && k < t) { const x = o[0] + d[0] * k, z = o[2] + d[2] * k; if (this.floors[l].some((f) => x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3])) t = k; } } }
     return t;

@@ -46,6 +46,7 @@ import { StageUI } from './ui/stageUI.js';
 import { Preview } from './ui/preview.js';
 import { boardOf } from './life/fashion.js';
 import { Wings } from './world/wings.js';
+import { Ripples, waterView } from './world/swim.js';
 import { ResortUI } from './ui/resortUI.js';
 import { Explore } from './ui/exploreUI.js';
 import { Frontier } from './live/frontierFx.js';
@@ -180,13 +181,20 @@ class Game {
     for (const c of S.glass) c.hidden = hall ? !c.isHall && !(c.L === 1 && c.isRing) : L === 0 ? c.L !== 0 && !c.isShaft : c.L === 0 || (c.L === 5) !== (L === 5) && !c.isRing || (c.kind === 'glass' && c.L !== L && !c.showsThrough);
   }
   // ---------- sound of the moment
+  /** The pool of Floor 4: rings on the water, light below it, and the sounds of a swimmer */
+  pool(S, cam, dt, playing, L) {
+    const P = this.P, p = playing && L === 4 && this.w.pits?.find((q) => Math.hypot(Math.max(q.x0 - P.x, 0, P.x - q.x1), Math.max(q.z0 - P.z, 0, P.z - q.z1)) < 16); this.rip ||= new Ripples(); if (!P.onSplash) { const B = () => this.stage.parts; P.onSplash = (q, k = 1) => { this.snd.play('splash', k); B().burst(P.x, q.wl + 0.1, P.z, Math.round(26 * k) + 8, [0.8, 0.95, 1], { r: 0.35, speed: 1.4 + k, size: 0.06, life: 0.75, up: 1.2 + k, g: -7 }); this.rip.add(P.x, P.z, Math.min(1.6, 0.7 * k)); }; P.onStroke = (u) => this.snd.play(u ? 'bubble' : 'stroke'); P.onClimb = () => this.snd.play('climbout'); P.onBreath = () => this.snd.play('gasp'); }
+    if (!p) { S.water = null; if (P.swim || this.snd.isUnder) this.snd.under(false); return; } const V = waterView(P, cam, p); S.water = V; S.rip = this.rip.d; S.basin = [p.x0 - 0.05, p.z0 - 0.05, p.x1 + 0.05, p.z1 + 0.05]; if (P.swim) S.reflY = V[2] ? null : p.wl; this.rip.tick(dt); this.rip.follow(P, dt); this.snd.under(!!V[2]); this.ui.breath(P);
+  }
+  /** What the feet stand on in a wing */
+  ground(W) { const P = W.P; if (P.wade > 0.03) return 'water'; const f = W.d.floor?.(P.x, P.z, P.y); if (f) return f; return { well: 'tile', sky: 'stone', hotel: P.y > 2 ? 'wood' : 'marble', rooms: 'carpet', arcade: P.y > 2 ? 'carpet' : P.z > 21 ? 'marble' : 'carpet', mall: 'marble', serv: 'stone', lab: 'metal', deep: 'metal', archive: 'wood', club: 'carpet', stage: 'metal' }[W.id] || 'marble'; }
   /** Which music, room tone and floor surface belong to what is happening now */
   sound(dt) {
     const S = this.snd; if (!S.c) return; let m = 'lobby', p = 'lobby', f = 'marble'; const F = this.fight, playing = this.mode === 'play';
     if (F.on) { const t = F.trial, D = F.opt?.duel; m = F.res ? 'after' : D ? 'duel' : { practice: 'spar', spar: 'duel', warden: 'boss', alex: 'god', gloam: 'boss', watch: 'lamp', aren: 'maren', rowan: 'mrowan', edda: 'medda', vs: 'duel', lesson: 'spar', targets: 'spar' }[t] || 'fight'; const a = F.arena?.id || 'grand'; p = a === 'grand' || a === 'creator' ? 'arena' : 'open'; f = { ruins: 'stone', island: 'grass', dim: 'metal', light: 'stone' }[a] || 'marble'; }
     else if (this.online.on) { m = 'hall'; p = 'hall'; } else if (this.prison.on) { m = 'cell'; p = 'cell'; f = 'stone'; } else if (this.story.on) { m = 'story'; p = 'open'; f = 'stone'; } else if (this.court.on) { m = 'yard'; p = 'quiet'; f = 'stone'; } else if (this.arcade.on) { m = 'shops'; p = 'game'; } else if (this.bench.on) { m = 'museum'; p = 'lab'; }
     else if (playing) { const P = this.P, z = this.w.zoneAt(P.x, P.y + 0.5, P.z)?.name; [m, p, f] = P.level === 0 ? ['under', 'under', 'stone'] : ROOM[z] || ROOM.lobby; if (this.story.cam) m = 'story'; }
-    if (this.wing?.on && this.wing.d.mood && !F.on) m = this.wing.d.mood; if (this.saga.mood && !F.on) m = this.saga.mood; S.floor = f; S.tick(m, p, dt);
+    if (this.wing?.on && this.wing.d.mood && !F.on) m = this.wing.d.mood; if (this.saga.mood && !F.on) m = this.saga.mood; if (this.wing?.on && this.wing.P && !F.on) { f = this.ground(this.wing); p = { well: 'pool', lagoon: 'open', sky: 'open', arcade: 'game', hotel: 'recep' }[this.wing.id] && ['well', 'arcade'].includes(this.wing.id) ? { well: 'hotel', arcade: 'game' }[this.wing.id] : this.wing.id === 'lagoon' || this.wing.id === 'sky' ? 'open' : p; } else if (this.P.wade > 0.03) f = 'water'; S.floor = f; S.tick(m, p, dt);
   }
   // ---------- frame
   tick(dt) {
@@ -199,7 +207,7 @@ class Game {
     const z = w.zoneAt(playing ? P.x : cam.eye[0], playing ? P.y + 0.5 : cam.eye[1] - 1.4, playing ? P.z : cam.eye[2]); const env = w.envs[z?.env || 'atrium']; if (this.frame % 1800 === 1) { this.sky = skyFor(this.hour()); Object.assign(w.envs.sky, this.sky.env); S.sky = this.sky; }
     if (playing || this.mode === 'look') { const c = this.hero; c.env = env; if (this.frame % 10 === 0) c.lights = w.lightSet(c.x, c.y + 1, c.z, L, 6); }
     // scene lists
-    S.time = this.time; S.keyDir = env.keyDir; const noR = { hall: 1, game: 1 }[z?.name]; S.reflY = noR ? null : FY(L); if (this.auc.on && this.stage.cam) { S.focus = this.stage.cam.kind === 'wide' ? [0, 0, -24] : [HALL.item[0], 0, HALL.item[1] + 0.5]; S.shR = this.stage.cam.kind === 'wide' ? 10 : 4; } else if (playing) { S.focus = [P.x - Math.sin(P.camYaw) * 5, FY(L), P.z - Math.cos(P.camYaw) * 5]; S.shR = L === 5 ? 22 : 13; } else { S.focus = [0, FY(L), 0]; S.shR = 18; } S.shH = L === 5 ? 40 : 14;
+    S.time = this.time; S.keyDir = env.keyDir; const noR = { hall: 1, game: 1 }[z?.name]; S.reflY = noR ? null : FY(L); this.pool(S, cam, dt, playing, L); if (this.auc.on && this.stage.cam) { S.focus = this.stage.cam.kind === 'wide' ? [0, 0, -24] : [HALL.item[0], 0, HALL.item[1] + 0.5]; S.shR = this.stage.cam.kind === 'wide' ? 10 : 4; } else if (playing) { S.focus = [P.x - Math.sin(P.camYaw) * 5, FY(L), P.z - Math.cos(P.camYaw) * 5]; S.shR = L === 5 ? 22 : 13; } else { S.focus = [0, FY(L), 0]; S.shR = 18; } S.shH = L === 5 ? 40 : 14;
     const hall = z?.name === 'hall'; this.sight(cam, L, hall, playing); if (this.w.all && (this.rd.q.stream || this.frame % 4 === 0)) { const o = playing ? this.lifts.rider : null; this.w.stream(cam.eye, L, o?.moving ? o.to : L, this.rd.q.stream ? 45000 : 150000, this.rd.q.stream ? 40 : 0); } S.stream = !!this.rd.q.stream;
     const dyn = S.dyn, dg = S.dynGlass; dyn.length = dg.length = 0; const at = w.envs.atrium; this.liftLights ||= this.lifts.l.map((o) => w.lightSet(o.x, 2, o.z, 1, 4)); if (!hall) { this.lifts.l.forEach((o, i) => { for (const d of [o.solid, o.glass]) { d.env = at; d.lights = this.liftLights[i]; } dyn.push(o.solid); dg.push(o.glass); }); for (const f of this.lifts.leaves) if (Math.abs(f.L - L) <= 1) { dyn.push(f.a ||= { mesh: this.lifts.leafM, m: f.m, env: at, lights: this.liftLights[0], bound: 3 }); dg.push(f.b ||= { mesh: this.lifts.leafG, m: f.m, env: at, lights: this.liftLights[0] }); } }
     if (!hall && L > 0 && L < 5) { let n = 0; const A = this.stepArr, T = this.time * 1.05 / 10.4 * 25; for (const e of w.escalators) for (let i = 0; i < 25; i++) { const u = ((i + (e.dir > 0 ? T : -T)) % 25 + 25) % 25 / 25; m4.trs(A.subarray(n * 16, n * 16 + 16), e.x, e.y0 + u * H + 0.03, e.z0 - u * e.len); n++; } this.rd.instances(this.stepMesh, A, n); dyn.push({ mesh: this.stepMesh, env: at, lights: this.liftLights[0] }); }

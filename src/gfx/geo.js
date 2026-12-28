@@ -3,7 +3,7 @@
 const hex = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 /** Material: colour, surface id (see shaders.js), roughness, metalness, emissive 0..1 */
 export const mat = (c, id = 0, r = 0.6, m = 0, e = 0) => ({ c: typeof c === 'string' ? hex(c) : c, id, r: Math.round(r * 255), m: Math.round(m * 255), e: Math.round(e * 255) });
-export const ID = { PLAIN: 0, MARBLE: 1, STONE: 2, WOOD: 3, FABRIC: 4, BRUSHED: 5, ATLAS: 6, SCREEN: 7, WATER: 8, LEATHER: 9, FACADE: 10, GLASS: 11, CONCRETE: 12, LEAF: 13, PULSE: 14, CARPET: 15, GEM: 16, SHELL: 17, SKIN: 18, HAIR: 19, EYE: 20 };
+export const ID = { PLAIN: 0, MARBLE: 1, STONE: 2, WOOD: 3, FABRIC: 4, BRUSHED: 5, ATLAS: 6, SCREEN: 7, WATER: 8, LEATHER: 9, FACADE: 10, GLASS: 11, CONCRETE: 12, LEAF: 13, PULSE: 14, CARPET: 15, GEM: 16, SHELL: 17, SKIN: 18, HAIR: 19, EYE: 20, POOL: 21 };
 export const M = {
   gold: mat('#eebd62', ID.BRUSHED, 0.24, 1), goldDark: mat('#c08d3c', ID.BRUSHED, 0.36, 1), goldPale: mat('#f8dfa4', 0, 0.2, 1), silver: mat('#c3ccd6', ID.BRUSHED, 0.28, 1), steel: mat('#7d8894', ID.BRUSHED, 0.36, 1), black: mat('#14171d', 0, 0.35, 0.3),
   navy: mat('#16294d', 0, 0.42), navyGloss: mat('#122445', 0, 0.16), navyVelvet: mat('#1c3468', ID.FABRIC, 0.95), white: mat('#eef0f1', 0, 0.45), whiteGloss: mat('#f5f6f6', 0, 0.14), cream: mat('#efe4cf', 0, 0.6), wall: mat('#d5d8dc', 0, 0.72), wallWarm: mat('#d9c9b0', 0, 0.75), wallNavy: mat('#1d3358', 0, 0.6), ceil: mat('#dedbd5', 0, 0.85), ceilDark: mat('#1a2233', 0, 0.8),
