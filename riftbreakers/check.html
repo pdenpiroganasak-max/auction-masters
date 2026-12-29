@@ -1,14 +1,14 @@
 <!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Riftbreakers server check</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:0 auto;padding:24px;background:#f3ecdc;color:#1b1d1c}button{font:inherit;font-weight:700;padding:12px 20px;border:0;background:#c83819;color:#fff;border-radius:4px}li{margin:4px 0}.no{color:#a81f08;font-weight:700}</style>
 <h1>Riftbreakers server check</h1><p>Makes two test players on the real server, lets them become friends and share a room, then deletes both.</p><button id="go">Run the check</button><ol id="l"></ol><p id="end" role="status"></p>
-<script src="js/config.js"></script><script>
+<script src="js/config.js"></script><script src="js/frame.js"></script><script>
 const U=RB_SERVER.url,K=RB_SERVER.key,L=document.getElementById('l'),wait=t=>new Promise(r=>setTimeout(r,t));let bad=0,n=0;
 function ok(t,v,x){const li=document.createElement('li');n++;if(!v){bad++;li.className='no'}li.textContent=(v?'OK: ':'FAILED: ')+t+(v?'':' '+JSON.stringify(x===undefined?null:x).slice(0,300));L.append(li);if(!v&&x&&x.stop)throw 0;return v}
 class P{
  async raw(path,b){const r=await fetch(U+path,{method:'POST',headers:{apikey:K,'content-type':'application/json',...(this.s?{authorization:'Bearer '+this.s.at}:{})},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));return r.ok?j:{err:r.status,...j}}
  async fn(p,b={}){const j=await this.raw('/functions/v1/rb',{p,b});if(j.s)this.s=j.s;return j}
  rpc(p,b={}){return this.raw('/rest/v1/rpc/rb_call',{p,b})}
- live(){return new Promise(res=>{this.got=[];this.rep={};this.ref=0;const w=this.w=new WebSocket(U.replace(/^http/,'ws')+'/realtime/v1/websocket?vsn=2.0.0&apikey='+encodeURIComponent(K));w.onopen=()=>res(true);w.onerror=()=>res(false);w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m[3]==='phx_reply')this.rep[m[1]]=m[4];else if(m[3]==='broadcast')this.got.push([m[2],m[4]])}})}
+ live(){return new Promise(res=>{this.got=[];this.rep={};this.ref=0;const w=this.w=new WebSocket(U.replace(/^http/,'ws')+'/realtime/v1/websocket?vsn=2.0.0&apikey='+encodeURIComponent(K));w.onopen=()=>res(true);w.onerror=()=>res(false);w.binaryType='arraybuffer';w.onmessage=e=>{const m=rtFrame(e.data);if(!m){this.odd=[...new Uint8Array(e.data)].slice(0,90);return}if(m[3]==='phx_reply')this.rep[m[1]]=m[4];else if(m[3]==='broadcast')this.got.push([m[2],m[4]])}})}
  async join(t){const r=String(++this.ref);this.w.send(JSON.stringify([r,r,'realtime:'+t,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[],private:true},access_token:this.s.at}]));for(let i=0;i<40&&!this.rep[r];i++)await wait(200);this.jr=r;return this.rep[r]||{status:'no answer'}}
  say(t,p){this.w.send(JSON.stringify([this.jr,String(++this.ref),'realtime:'+t,'broadcast',{type:'broadcast',event:'g',payload:p}]))}
 }
@@ -18,7 +18,7 @@ document.getElementById('go').onclick=async function(){this.disabled=true;L.text
  r=await A.fn('register',{uname:nm,pass:pw});ok('user name and password',!!r.code&&!!r.s,r);named=!!r.code;const o=A.s;A.s=null;r=await A.fn('login',{uname:nm,pass:pw+'x'});ok('wrong password is refused',!!r.err&&!r.s,r);r=await A.fn('login',{uname:nm,pass:pw});ok('log in',!!r.s,r);if(!A.s)A.s=o;
  r=await A.rpc('sync');ok('lobby data',r.me&&r.wb,r);r=await A.raw('/rest/v1/rpc/rb_srv',{p:'who',b:{uname:nm}});ok('players cannot use the server door',!!(r.err||r.code),r);
  ok('live connection',await A.live()&&await B.live());r=await B.join('u:'+B.s.uid);ok('own live channel',r.status==='ok',r);r=await A.join('u:'+B.s.uid);ok('someone else\u2019s channel is refused',r.status==='error',r);
- await A.rpc('friend',{do:'add',id:B.s.uid});await wait(2500);ok('friend request arrives live',B.got.length>0,B.got);await B.rpc('friend',{do:'add',id:A.s.uid});r=await A.rpc('sync');ok('friends',r.fr&&r.fr.length===1,r.fr);
+ await A.rpc('friend',{do:'add',id:B.s.uid});await wait(2500);ok('friend request arrives live',B.got.length>0,[B.got,B.odd]);await B.rpc('friend',{do:'add',id:A.s.uid});r=await A.rpc('sync');ok('friends',r.fr&&r.fr.length===1,r.fr);
  r=await A.rpc('room',{do:'make',cfg:{mode:'elim',map:'iron',size:2,bots:0,diff:'Hard'}});ok('room made',!!r.code,r);r=await B.rpc('room',{do:'join',code:r.code});ok('room joined by code',!r.err,r);r=await B.rpc('sync');const id=r.rm&&r.rm.id;ok('both in the room',r.rm&&r.rm.l.length===2,r.rm);
  const t='rl:'+id+':'+B.s.uid;let x=await A.join(t),y=await B.join(t);ok('match relay opens',x.status==='ok'&&y.status==='ok',[x,y]);B.got.length=0;const t0=performance.now();A.say(t,{x:'hello'});for(let i=0;i<50&&!B.got.length;i++)await wait(20);ok('match data goes through ('+Math.round(performance.now()-t0)+' ms)',B.got.length>0,B.got);
  await A.rpc('room',{do:'leave'});await B.rpc('room',{do:'leave'})}catch(e){if(e)ok('no script error',false,String(e))}
