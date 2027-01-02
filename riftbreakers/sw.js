@@ -1,6 +1,6 @@
 /* Lets the game open without a connection: the newest files from the network when there is one, the last ones seen when there is not.
    Accounts, matches and purchases are never answered from here. */
-const V='rb-5';
+const V='rb-6';
 const own=u=>u.origin===location.origin&&u.pathname.startsWith(new URL(registration.scope).pathname);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(V),r=await fetch('index.html',{cache:'no-cache'}),t=await r.clone().text();await c.put('index.html',r);await c.addAll([...t.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m=>m[1]));self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('rb-')&&k!==V)await caches.delete(k);await self.clients.claim()})()));
