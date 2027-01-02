@@ -147,3 +147,11 @@ body.lowq .gl,body.lowq #modal,body.lowq .hp,body.lowq .me,body.lowq .cur span{b
 @media(prefers-reduced-motion:reduce){.pnb,.pns>button svg{transition:none}.pns{animation:none}}
 .pnq input,.pnq input:focus{background:none!important;border:0!important;box-shadow:none!important;outline:0!important}
 .phe h2{font-size:clamp(1.6rem,3.4vw,2.6rem)}.phe>div{max-width:68ch}.pnh .par{top:auto;bottom:8px;font-size:.66rem;padding:0 6px}.pnq{background:#07172a}
+
+/* ---------- 0.7: the hero showcase */
+.shw .hh{pointer-events:none;align-self:end;padding-bottom:12px}.shw .hh h1{font-size:clamp(1.5rem,3.2vw,2.7rem)}.shw .ivw{max-width:100%;gap:6px;margin-top:8px}.shw .ivw>div{gap:4px}.shw .ivw button{padding:5px 11px;font-size:.8em;min-height:34px}.shw .rot{pointer-events:auto}
+.skd{position:relative;padding:14px 16px;margin-bottom:12px;background:linear-gradient(165deg,#12304cb3,#0a1a2ccc);border-left:3px solid var(--r,var(--hi))}.skd h3{margin:4px 0;font-size:1.35em}.skd .btns{margin:10px 0 0}.skk{display:flex;gap:8px;margin:0}.skk span{font-size:.78em;padding:1px 9px;background:#06111f99;box-shadow:inset 0 0 0 1px var(--ln2)}
+.skins .hc{min-width:0}
+@media(max-width:760px) and (orientation:portrait){.hv.shw{grid-template-rows:62% 1fr}.hv.shw .hh{position:relative;inset:auto;transform:none;display:flex;flex-direction:column;align-self:stretch;min-width:0;height:auto;padding:58px 12px 8px;box-sizing:border-box}.hv.shw{grid-template-rows:57% minmax(0,1fr)}.hv.shw .hp{min-height:0;padding-top:0;padding-bottom:8px}.hv.shw .hp .foot{margin-top:6px;flex-wrap:nowrap;gap:6px}.hv.shw .hp .foot button{padding:8px 10px;font-size:.82em;min-height:38px}.hv.shw .hp .foot .go{flex:1}.shw .hh .ivw{margin-top:auto}.shw .hh h1{font-size:1.35em;line-height:1.1}.shw .hh>p{margin-top:2px;font-size:.8em}.shw .ivw{gap:4px;margin-top:5px}.shw .ivw button{padding:5px 10px;font-size:.78em}.shw .zmr{display:none}}
+@media(max-height:500px){.shw .hh{padding-bottom:4px}.shw .hh h1{font-size:1.15em}.shw .hh>p{font-size:.74em}.shw .ivw{gap:3px;margin-top:3px}.shw .ivw>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.shw .ivw button{padding:3px 9px;font-size:.72em;min-height:28px;flex:none}.shw .zmr{display:none}}
+.pim.t-h .pic{background-size:cover!important;background-position:50% 32%!important}

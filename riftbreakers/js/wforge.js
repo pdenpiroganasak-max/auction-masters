@@ -89,7 +89,7 @@ const WF=(()=>{
  };
  const kit={ex,tn,bx,to,sp,cr,tu,bl,at,mi,ra,D,gp,K,H,PI,rnd,lod:()=>L};
  /* ---- materials: letter → shader material, roughness, metal, light of its own ---- */
- const MAT={S:[1,.3,.92],G:[1,.42,.85],P:[2,.38,.12],C:[2,.2,.02],R:[3,.78,.02],L:[4,.06,.1,.5],K:[5,.1,.05,1.25],E:[6,.3,0,1.9],H:[7,.3,0,1.5],B:[8,.24,1],A:[9,.17,1],O:[10,.5,.25],F:[11,.42,.25],W:[12,.55,.02],Z:[0,1,0]};
+ const MAT={S:[1,.3,.92],G:[1,.42,.85],P:[2,.38,.12],C:[2,.2,.02],R:[3,.78,.02],L:[4,.06,.1,.5],K:[5,.1,.05,1.25],E:[6,.3,0,1.9],H:[7,.3,0,1.5],B:[8,.24,1],A:[9,.17,1],O:[10,.5,.25],F:[11,.42,.25],W:[12,.55,.02],Z:[0,1,0],/* for bodies: textile, leather (J), skin (N), hair (I), eye (Y), under-suit (U), fur (V), moss (M), scales (X), quilt (Q) */T:[13,.86,0],J:[14,.52,.02],N:[15,.5,0],I:[16,.5,0],Y:[17,.1,0,.1],U:[18,.6,.08],V:[19,.9,0],M:[20,.95,0],X:[21,.38,.1],Q:[22,.8,0]};
  const DEF={a:'P#3a4450',b:'S#8b96a2',t:'A#b9c2cb',m:'G#3c434c',d:'R#15181d',z:'Z#030405',e:'E@',g:'L@',k:'K@',h:'H@',p:'P!'};
  const hx=s=>hex(s);
  const LODS=[{},{}];
@@ -100,7 +100,7 @@ const WF=(()=>{
  /* the graphics card keeps the mesh, memory does not: if it is asked for again, the recipe is run again */
  LATE=n=>{const[w,l,id]=n.split(':');if(w!=='w')throw new Error('no mesh '+n);delete LODS[l][id];build(id,+l);const g=Meshes[n];if(!g)throw new Error('no mesh '+n);return g};
  /* colours of one weapon for one palette: own materials, a line in the hero's colour; a finish replaces the three main ones */
- const look=(id,c,P,W)=>{const Q=P._w||(P._w={}),q=Q[id];if(q)return q;const o={},E=W.col?W.col.map(x=>x*.92+.03):P.e,ms={...DEF,...c.m};for(const s in ms){const d=ms[s],k=MAT[d[0]],r=d.slice(1);let col=r[0]==='@'?E:r[0]==='!'?P.a.map(x=>x*.6):r[0]==='#'?(d[0]==='C'||d[0]==='P'?hx(r.slice(0,7)).map(x=>x*.64):hx(r.slice(0,7))):[.5,.5,.5],em=k[3]||0;const x=r.indexOf('*');if(x>0)em*=+r.slice(x+1);if(P.fin&&s==='a'){col=P.a}else if(P.fin&&s==='b')col=P.b;else if(P.fin&&s==='t')col=P.t;else if(P.fin&&s==='p')col=P.e;o[s]=[col,em,k[1],k[2],k[0]*.04]}return Q[id]=o};
+ const look=(id,c,P,W)=>{const Q=P._w||(P._w={}),q=Q[id];if(q)return q;const o={},E=W.col?W.col.map(x=>x*.92+.03):P.e,ms={...DEF,...c.m};for(const s in ms){const d=ms[s],k=MAT[d[0]],r=d.slice(1);let col=r[0]==='@'?E:r[0]==='!'?P.a.map(x=>x*.6):r[0]==='#'?(d[0]==='C'||d[0]==='P'?hx(r.slice(0,7)).map(x=>x*.64):hx(r.slice(0,7))):[.5,.5,.5],em=k[3]||0;const x=r.indexOf('*');if(x>0)em*=+r.slice(x+1);if(P.fin&&s==='a'){col=P.a}else if(P.fin&&s==='b')col=P.b;else if(P.fin&&s==='t')col=P.t;else if(P.fin&&s==='p')col=P.e;o[s]=[col,em,k[1],k[2],k[0]*.02]}return Q[id]=o};
  /* ---- how the moving parts stand now ---- o:{T time, rec recoil 0..1, ch charging, rl reload 0..1, dr draw 0..1, am magazine 0..1} */
  const pose=(k,o)=>{const T=o.T||0,r=o.rec||0,rl=o.rl||0,c=o.ch?1:0,t=M.t;switch(k.k){
   /* slide or bolt: back with the shot, held back in the second half of a reload */
@@ -117,8 +117,10 @@ const WF=(()=>{
   case'push':{const a=Math.max(c,Math.min(1,r*1.4)),d=k.v||[0,0,.03];return t(d[0]*a,d[1]*a,d[2]*a)}
   case'pulse':{const a=1+(k.d||.06)*Math.sin(T*(k.sp||3))+c*.12;return about(k.c,M.s(a,a,a))}
   case'orbit':{const a=T*(k.sp||1)*(1+c*1.6)+(k.p||0),R=k.R||.1;return k.a==='y'?t(Math.cos(a)*R,Math.sin(T*1.3+(k.p||0))*.01,Math.sin(a)*R):t(Math.cos(a)*R,Math.sin(a)*R,0)}}return null};
+ /* the same tools for bodies (hforge.js): a group per bone, in the frame T */
+ const raw={begin(l,id){L=l;T=null;gs=[];cur=null;seed=7;for(const q of id)seed=seed*31+q.charCodeAt(0)|0;seed=Math.abs(seed)%2147483646+1},/* run f with its parts in group k under frame m */on(k,m,f){const o=cur,t=T;cur={k,m:{}};gs.push(cur);T=m;f();cur=o;T=t},end(){const g=gs;gs=cur=null;T=null;return g},/* current frame */get T(){return T}};
  const about=(c,m)=>c?M.mul(M.t(c[0],c[1],c[2]),M.mul(m,M.t(-c[0],-c[1],-c[2]))):m;
- return{build,look,pose,kit,LODS,/* where the magazine is now: the left hand goes there while reloading */mag(id,o){for(const g of build(id,0).G)if(g.k&&g.k.k==='mag'){const t=pose(g.k,o);return t?V.add(g.k.cm,[t[9],t[10],t[11]]):g.k.cm}return null},/* the very front of the barrel */tip(id){const b=build(id,1).bb;return[0,.042,b[5]]},clear:()=>{LODS[0]={};LODS[1]={}},tris:(id,l)=>build(id,l).G.reduce((a,g)=>a+g.S.reduce((x,s)=>x+s[2],0),0),
+ return{build,look,pose,kit,LODS,MAT,DEF,raw,/* where the magazine is now: the left hand goes there while reloading */mag(id,o){for(const g of build(id,0).G)if(g.k&&g.k.k==='mag'){const t=pose(g.k,o);return t?V.add(g.k.cm,[t[9],t[10],t[11]]):g.k.cm}return null},/* the very front of the barrel */tip(id){const b=build(id,1).bb;return[0,.042,b[5]]},clear:()=>{LODS[0]={};LODS[1]={}},tris:(id,l)=>build(id,l).G.reduce((a,g)=>a+g.S.reduce((x,s)=>x+s[2],0),0),
   /* ready before it is needed, so that the first shot does not stutter */
   warm(ids,l=1){for(const id of ids)if(WREC[id]){const c=build(id,l);if(App.R)for(const g of c.G)for(const s of g.S)App.R.mesh(s[1])}}}})();
 /* where to put a weapon so that it fills a picture: turned by rx,ry,rz, as large as w × h allows, seen from d away; gives the matrix */

@@ -2,7 +2,7 @@
 /* LOST FRONTIER: RIFTBREAKERS — Patch Notes: what really changed, version by version.
    The published notes come with the game (patchdata.js), so they can be read without a connection, and from the server, which knows newer ones.
    Drafts and notes under review are on neither list. What has been read is kept on the device and, when signed in, on the account. */
-const GAMEV={v:'0.6',d:'2027-01-02',n:['The Forge','โรงหลอม']};
+const GAMEV={v:'0.7',d:'2027-01-02',n:['The Cast','โฉมใหม่ของฮีโร่']};
 const PCAT={new:['New content','#37e0c0'],play:['Gameplay changes','#4fb8ff'],ui:['Interface and look','#8f9bff'],bal:['Balance changes','#ffc14a'],fix:['Bug fixes','#7ddc6a'],tech:['Technical improvements','#9fc4dc'],gone:['Removed or disabled','#ff7d7d']};
 const vcmp=(a,b)=>{a=a.split('.').map(Number);b=b.split('.').map(Number);return a[0]-b[0]||a[1]-b[1]||(a[2]||0)-(b[2]||0)};
 const PN={l:[],rd:new Set,on:0,
@@ -60,7 +60,7 @@ Object.assign(UI,{
   <div id=pnl>${this.pbody(p)}</div><nav class=pnn aria-label="Other updates">${nav(pv,'Previous update')}${nav(nx,'Next update')}</nav></article></div>`},
  inp(e){const t=e.target;if(t.id==='pnq'){this.pq=t.value;clearTimeout(this.pqt);this.pqt=setTimeout(()=>this.plist(),120);return}UI6.inp.call(this,e)},
  /* lobby: the newest update is the first card */
- pcard(){const p=PN.last;if(!p)return'';const k=(p.im||[]).find(x=>x[0]==='w');return`<button class="ft upd ${PN.un(p)?'un':''}" data-act=patch data-v=${p.ver} style="--c:#37d0ff">${k?Pic.tag(k,'upp'):''}<small>Latest update${PN.un(p)?' <u>New</u>':''}</small><b class=nt>${p.ver} · ${esc(Ln(p.t))}</b></button>`},
+ pcard(){const p=PN.last;if(!p)return'';const k=(p.im||[]).find(x=>x[0]==='w'||x[0]==='h');return`<button class="ft upd ${PN.un(p)?'un':''}" data-act=patch data-v=${p.ver} style="--c:#37d0ff">${k?Pic.tag(k,'upp'):''}<small>Latest update${PN.un(p)?' <u>New</u>':''}</small><b class=nt>${p.ver} · ${esc(Ln(p.t))}</b></button>`},
  s_home(){return UI6.home.call(this).replace('<section class=lf>','<section class=lf>'+this.pcard())},
  /* News Center */
  s_codex(){let h=UI6.codex.call(this);if((this.sub.codex||'worlds')!=='news')return h;const p=PN.last;return h.replace('<h3>Developer updates</h3>',(p?`<button class="pnw gl" data-act=patch data-v=${p.ver}>${Pic.tag('p:'+p.ver,'pbn')}<span><small>Latest update${PN.un(p)?' <u class=pun>New</u>':''}</small><b class=nt>${p.ver} · ${esc(Ln(p.t))}</b><em class=nt>${esc(Ln(p.s))}</em></span></button><div class=pnl2>${PN.l.slice(1,7).map(x=>`<button data-act=patch data-v=${x.ver}><b class=nt>${x.ver}</b><span class=nt>${esc(Ln(x.t))}</span>${PN.un(x)?'<u class=pun>New</u>':''}<small class=nt>${PN.date(x.d)}</small></button>`).join('')}</div>`:'')+'<h3>Developer updates</h3>')},
