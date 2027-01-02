@@ -148,6 +148,7 @@ export const ACTS = {
 export class HeroRig {
   constructor(extras) {
     const bones = extras?.bones; if (!bones || bones.length !== NB) throw new Error('Hero skeleton missing');
+    this.long = bones[1].joint[1] > 0.7; this.step = 0; this.still = 0; // sculpted people: longer legs, and feet that are planted by solving the knee
     this.b = bones; this.idx = Object.fromEntries(bones.map((b, i) => [b.name, i]));
     this.world = Array.from({ length: NB }, () => new Float32Array(16)); this.local = Array.from({ length: NB }, () => new Float32Array(16));
     this.skin = new Float32Array(NB * 16);
@@ -162,9 +163,9 @@ export class HeroRig {
   update(dt, st) {
     this.t += dt; const t = this.t, T = this.tgt;
     for (const k of KEYS) T[k] = 0;
-    const v = st.speed || 0, w = Math.min(1, v / 1.5), M = st.mv, run = Math.min(1, Math.max(0, (v - (M ? 2.4 : 4.2)) / (M ? 2 : 3))), dash = M ? Math.min(1, Math.max(0, (v - 4.6) / 2)) : 0;
+    const v = st.speed || 0, w = Math.min(1, v / 1.5), M = st.mv, run = Math.min(1, Math.max(0, (v - (M || this.long ? 2.4 : 4.2)) / (M || this.long ? 2 : 3))), dash = M ? Math.min(1, Math.max(0, (v - 4.6) / 2)) : 0;
     const swim = st.swim, sit = st.seat || st.ride;
-    if (v > .1 || swim) this.phase += dt * Math.PI * 2 * (swim ? .75 : .95 + v * .13 + dash * .35) * (1 - (this.wA || 0) * .85);
+    if (v > .1 || swim) this.phase += dt * Math.PI * 2 * (swim ? .75 : .95 + v * .13 + dash * .35) * (1 - (this.wA || 0) * .85) * (this.long && !swim ? this.cadence(v, run) / (.95 + v * .13 + dash * .35) : 1); else if (this.long && Math.abs(st.turn || 0) > .7 && !sit && !st.air) this.phase += dt * 8.5; // turning on the spot: small steps
     const ph = this.phase, s = Math.sin(ph), c = Math.cos(ph);
     // ---- locomotion
     if (!swim && !sit) {
@@ -174,7 +175,7 @@ export class HeroRig {
       T.ftLX = (-s * .25 + Math.max(0, c) * .35) * w; T.ftRX = (s * .25 + Math.max(0, -c) * .35) * w;
       T.uaLX = -s * (.4 + .5 * run) * w; T.uaRX = s * (.4 + .5 * run) * w;
       T.faLX = (.18 + .95 * run) * w + .12; T.faRX = (.18 + .95 * run) * w + .12;
-      T.hipsY = s * .1 * w; T.chestY = -s * .14 * w; T.hipsTy = (Math.abs(c) - .6) * (.035 + .03 * run) * w - .02 * run;
+      T.hipsY = s * .1 * w; T.chestY = -s * .14 * w; T.hipsTy = this.long ? (-.040 - .022 * run - Math.cos(ph * 2 + .35) * (.013 * (1 - run) - .024 * run)) * w : (Math.abs(c) - .6) * (.035 + .03 * run) * w - .02 * run;
       T.hipsX = -.04 * w - .16 * run - .10 * dash; T.spineX = -.03 * run; T.headX = .05 * run;
       T.hipsZ = Math.max(-.16, Math.min(.16, -(st.turn || 0) * .05)) * Math.max(w, .3);
       // idle life: breathing, weight shift, glances
@@ -205,7 +206,7 @@ export class HeroRig {
     }
     // ---- seated (boat) or riding a mount
     if (sit) {
-      T.thLX = st.ride ? 1.45 : 1.3; T.thRX = T.thLX; T.shLX = st.ride ? -1.5 : -1.25; T.shRX = T.shLX; T.ftLX = .1; T.ftRX = .1; T.hipsTy = -.02; // chair: feet flat on the floor
+      T.thLX = st.ride ? 1.45 : 1.3; T.thRX = T.thLX; T.shLX = st.ride ? -1.5 : -1.25; T.shRX = T.shLX; T.ftLX = .1; T.ftRX = .1; T.hipsTy = -.02; if (this.long) { T.thLX = 1.47; T.thRX = 1.43; T.shLX = -1.22; T.shRX = -1.30; T.ftLX = -.25; T.ftRX = -.13; T.thLZ = -.07; T.thRZ = .09; } // chair: feet flat on the floor
       if (st.ride) { T.thLZ = -.42; T.thRZ = .42; T.shLX = -1.1; T.shRX = -1.1; T.uaLX = .85; T.uaRX = .85; T.uaLZ = .25; T.uaRZ = -.25; T.faLX = .7; T.faRX = .7; T.spineX = -.12; }
       else { T.uaLX = .35; T.uaRX = .35; T.faLX = .9; T.faRX = .9; T.uaLZ = .12; T.uaRZ = -.12; T.spineX = .04 + Math.sin(t * 1.1 + this.seed) * .02; T.chestX = Math.sin(t * 1.6 + this.seed) * .02;
         this.lookT -= dt; if (this.lookT <= 0) { this.look = (Math.random() - .5) * .7; this.lookT = 2.5 + Math.random() * 5; } T.headY = this.look * .6; }
@@ -226,11 +227,12 @@ export class HeroRig {
     const pers = this.pers;
     if (pers.posture) { T.chestX += pers.posture * .6; T.spineX += pers.posture * .4; T.headX -= pers.posture * .5; }
     // ---- gestures (NPC + auction acting). One gesture plays at a time, faded in/out over the base pose.
+    this.legs = 1; if (this.long && T.hipsTy < -.2) T.hipsTy -= .11;
     if (this.g) {
       const g = this.g; g.t += dt * (pers.energy || 1); const fin = g.dur === Infinity ? 1 : Math.min(1, (g.dur - g.t) / .3);
       const w = Math.max(0, Math.min(1, g.t / .22, fin)), fn = GESTURES[g.name];
       if (fn && w > 0) { const G = fn(g.t, g.dur === Infinity ? 0 : g.t / g.dur, (pers.gesture || 1) * (g.amp || 1), !!sit, this.seed);
-        for (const k in G) { if (k[0] === '+') { const kk2 = k.slice(1); T[kk2] += G[k] * w; } else T[k] += (G[k] - T[k]) * w; } }
+        if (G.thLX !== undefined || G.thRX !== undefined) { this.legs = 1 - w; if (this.long && G.hipsTy < -.2) G.hipsTy -= .11; } for (const k in G) { if (k[0] === '+') { const kk2 = k.slice(1); T[kk2] += G[k] * w; } else T[k] += (G[k] - T[k]) * w; } }
       if (g.dur !== Infinity && g.t >= g.dur) this.g = null;
     }
     // ---- look-at: spread over spine, chest and head
@@ -240,7 +242,20 @@ export class HeroRig {
     const kk = 1 - Math.exp(-dt * (st.mv?.act ? 30 : st.air ? 10 : 12) * (this.g ? 1.15 : 1));
     for (const key of KEYS) { const d = T[key] - this.cur[key]; this.cur[key] += (key === 'uaLX' || key === 'uaRX') && swim && !st.under && !st.tread ? d : d * (dt ? kk : 1); }
     if (swim && !st.under && !st.tread) { this.cur.uaLX = T.uaLX; this.cur.uaRX = T.uaRX; }
+    if (this.long && !swim && !sit) this.plant(dt, v, run, st); else this.drop = (this.drop || 0) * .8;
     return this.solve();
+  }
+  /** Steps per second, so that the ground covered matches the length of a stride */
+  cadence(v, run) { return Math.max(.55, .78 + .40 * v - .027 * v * v) * (1 + run * .02); }
+  /** Feet: on the ground a foot stays where it was put while the body passes over it, then swings through. The knee and hip follow from that. */
+  plant(dt, v, run, st) {
+    const C = this.cur, TAU = Math.PI * 2, w = Math.min(1, v / 1.1), m = st.mv, a = m?.act, busy = a ? (ACTS[a.n]?.[0]?.thLX !== undefined || ACTS[a.n]?.[1]?.thLX !== undefined ? 1 : 0) : 0, turn = v > .1 ? 0 : Math.min(1, Math.max(0, Math.abs(st.turn || 0) - .7) / 1.5), goal = this.legs * (1 - busy) * (st.air ? 0 : 1) * (1 - Math.min(1, (this.wA || 0) * 1.4)); this.ik = (this.ik ?? 1) + (goal - (this.ik ?? 1)) * (1 - Math.exp(-dt * 14)); if (this.ik < .01) { this.drop = (this.drop || 0) * .8; return; }
+    const B = this.b, L1 = .3201, L2 = .3042, hy = B[12].joint[1], ay = B[14].joint[1], sc = st.scale || 1.16, f = this.cadence(v, run), D = Math.min(.62 - .27 * run, .64 * f * sc / Math.max(v, .1)), S = v / sc * D / f, cl = (x) => x < 0 ? 0 : x > 1 ? 1 : x, e = (x) => { x = cl(x); return x * x * (3 - 2 * x); }; const G = this.ik, R = L1 + L2 - .0015, ft = [], fwd = (q) => q < 0 ? .13 * (1 - Math.cos(q)) - .088 * Math.sin(q) : -.088 * Math.sin(q) - .04 * (1 - Math.cos(q)), up = (q) => q < 0 ? -.13 * Math.sin(q) - .088 * (1 - Math.cos(q)) : .04 * Math.sin(q) - .088 * (1 - Math.cos(q)); let need = 0; // fwd, up: where the ankle goes while the foot rolls over its heel or its toes
+    for (const [n, o] of [['L', .25], ['R', .75]]) { let p = (this.phase / TAU - o) % 1; if (p < 0) p++; let z, y, pitch; if (p < D) { const q = p / D; pitch = .30 * w * (1 - e(q / .18)) - .80 * (w * .75 + run * .25) * e((q - .60) / .40); z = S * (.44 - q) + fwd(pitch); y = up(pitch); } else { const q = (p - D) / (1 - D), k = e(q); z = S * (-.56 + k) + fwd(-.8 * w) * (1 - k) + fwd(.3 * w) * k; pitch = (-.80 * (1 - e(q / .55)) + .30 * e((q - .5) / .5)) * w; y = up(-.8 * w) * (1 - k) + up(.3 * w) * k + Math.sin(q * Math.PI) * (.035 + .15 * run) * Math.max(w, 0); } if (turn) { y += Math.max(0, Math.sin((p - D) / (1 - D) * Math.PI)) * .045 * turn; }
+      const q = (p - D) / (1 - D), hold = p < D ? 1 : Math.max(1 - e(q / .25), e((q - .7) / .3)); need = Math.max(need, hold * (hy + C.hipsTy - ay - y - Math.sqrt(Math.max(.1, R * R - z * z)))); ft.push([n, z, y, pitch]); }
+    this.drop = (this.drop || 0) + (Math.min(.11, need) * G - (this.drop || 0)) * (1 - Math.exp(-dt * 45));
+    for (const [n, z, y, pitch] of ft) {
+      const H = C.hipsX, dy = hy + C.hipsTy - this.drop - (ay + y), d = Math.max(.2, Math.min(L1 + L2 - .0015, Math.hypot(z, dy))), ca = Math.acos(cl((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))), ck = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)))), th = Math.atan2(z, dy) + ca - H, sh = -(Math.PI - ck), fo = pitch - (th + sh + H); const set = (k, q) => { C[k] += (q - C[k]) * G; }; set('th' + n + 'X', th); set('sh' + n + 'X', sh); set('ft' + n + 'X', fo); set('th' + n + 'Z', -C.hipsZ * .9 + (n === 'L' ? .012 : -.012)); }
   }
   /** Jump, fall and landing poses laid over the walk/run/sprint cycle. Every weight eases, so nothing snaps. */
   jumpLayer(dt, M, T) {
@@ -269,7 +284,7 @@ export class HeroRig {
       thighL: [C.thLX, 0, C.thLZ], shinL: [C.shLX, 0, 0], footL: [C.ftLX, 0, 0], thighR: [C.thRX, 0, C.thRZ], shinR: [C.shRX, 0, 0], footR: [C.ftRX, 0, 0] };
     for (let i = 0; i < NB; i++) {
       const b = B[i], r = R[b.name] || [0, 0, 0], j = b.joint, pj = b.parent >= 0 ? B[b.parent].joint : [0, 0, 0];
-      rotM(L, r[0], r[1], r[2]); L[12] = j[0] - pj[0]; L[13] = j[1] - pj[1] + (b.name === 'hips' ? C.hipsTy : 0); L[14] = j[2] - pj[2]; L[15] = 1;
+      rotM(L, r[0], r[1], r[2]); L[12] = j[0] - pj[0]; L[13] = j[1] - pj[1] + (b.name === 'hips' ? C.hipsTy - (this.drop || 0) : 0); L[14] = j[2] - pj[2]; L[15] = 1;
       this.local[i].set(L); if (b.parent < 0) this.world[i].set(L); else mul(this.world[i], this.world[b.parent], L);
       // skin = world * T(-joint)
       Tm.fill(0); Tm[0] = Tm[5] = Tm[10] = Tm[15] = 1; Tm[12] = -j[0]; Tm[13] = -j[1]; Tm[14] = -j[2];

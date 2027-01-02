@@ -1,6 +1,6 @@
 // Other players inside the tower: smooth movement, clothes, names, emotes and short phrases.
-import { Character } from '../gfx/assets.js';
-import { Wear } from '../gfx/wardrobe.js';
+import { Character, person } from '../gfx/assets.js';
+import { Wear, heroFor } from '../gfx/wardrobe.js';
 import { dress, boardOf } from '../life/fashion.js';
 import { WEAR, SLOTS, rehome } from '../life/fashion.js';
 import { angDiff, damp } from '../core/math.js';
@@ -8,7 +8,7 @@ import { FY, levelOf } from './world.js';
 import { FRAMES, moveT } from '../live/season.js';
 export const PHRASES = ['Hello!', 'Follow me', 'Nice find', 'Good luck', 'Good game', 'Thank you', 'Is it real?', 'Too expensive', 'Sit with me', 'Auction soon', 'Rooftop?', 'Goodbye'];
 /** Build a character from a published look. Used for tower avatars, duels and live auctions. */
-export function avatar(g, q) { const worn = rehome(q.wear), P = g.palettes, ok = Object.fromEntries(SLOTS.map((k) => [k, WEAR[worn[k]]?.slot === k ? worn[k] : ''])), dye = Object.fromEntries(Object.entries(q.dye).filter(([k, v]) => WEAR[k] && Number.isInteger(v) && v >= 0 && v < 10)), W = dress(ok, dye), hair = W.pal[1] || P.hair[q.look.hair] || P.hair[0], c = new Character(g.rd, g.heroData, { colors: { 0: P.skin[q.look.skin] || P.skin[0], 1: hair, 3: P.coat[q.look.coat] || P.coat[0], ...W.pal }, glove: W.pal.glove, height: 1.76, personality: { energy: 1, posture: 0.02, gesture: 1, fidget: 0.7 } }); c.lite = new Character(g.rd, g.liteData, { colors: { 0: W.pal[0] || P.skin[q.look.skin], 1: hair, 3: W.pal[3] || P.coat[q.look.coat], 2: W.pal[3] || P.coat[q.look.coat], 4: W.pal[4] || [0.27, 0.28, 0.22] }, glove: W.pal.glove }).mesh; const wear = new Wear(g.rd); wear.set(W.parts, hair, boardOf(ok, dye)); c.board = !!W.board; c.idle = W.idle; return { c, wear, key: JSON.stringify([q.look, q.wear, q.dye]) }; }
+export function avatar(g, q) { const worn = rehome(q.wear), P = g.palettes, ok = Object.fromEntries(SLOTS.map((k) => [k, WEAR[worn[k]]?.slot === k ? worn[k] : ''])), dye = Object.fromEntries(Object.entries(q.dye).filter(([k, v]) => WEAR[k] && Number.isInteger(v) && v >= 0 && v < 10)), W = dress(ok, dye), hair = W.pal[1] || P.hair[q.look.hair] || P.hair[0], pick = heroFor(W.parts, ok), c = new Character(g.rd, person(pick.id, g.rd.q.pc ? 'hi' : 'sm'), { colors: { 0: P.skin[q.look.skin] || P.skin[0], 1: hair, 3: P.coat[q.look.coat] || P.coat[0], ...W.pal }, glove: W.pal.glove, height: 1.76, personality: { energy: 1, posture: 0.02, gesture: 1, fidget: 0.7 } }); c.lite = new Character(g.rd, person(pick.id, 'xs'), { colors: { 0: P.skin[q.look.skin] || P.skin[0], 1: hair, 3: P.coat[q.look.coat] || P.coat[0], ...W.pal }, glove: W.pal.glove }).mesh; const wear = new Wear(g.rd); wear.set(pick.parts, hair, boardOf(ok, dye)); c.board = !!W.board; c.idle = W.idle; return { c, wear, key: JSON.stringify([q.look, q.wear, q.dye]) }; }
 export class Social {
   constructor(g) { this.g = g; this.a = new Map(); this.cool = 0; const el = this.el = document.createElement('div'); el.id = 'tags'; document.body.insertBefore(el, document.getElementById('hud')); this.t = 0; this.say = {}; }
   wire() { const wg = this.g.wing?.on ? this.g.wing : null, P = wg ? wg.P : this.g.P, s = this.g.s; void s; return { wg: wg ? wg.id : null, x: [Math.round(P.x * 50), Math.round(P.y * 50), Math.round(P.z * 50), Math.round(angDiff(0, P.yaw) * 100), P.swim ? P.under ? 4 : 3 : P.air ? 1 : P.seat ? 2 : 0, Math.round(P.speed * 10)] }; }

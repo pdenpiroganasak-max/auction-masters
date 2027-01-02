@@ -2,6 +2,7 @@
 import { M, tint, ID, mat, Geo } from '../gfx/geo.js';
 import * as P from './props.js';
 import { pooled } from './swim.js';
+import { dressTower } from './dressing.js';
 import { World, FY, H, LEVELS, LEVEL_NAMES, cut, wall, storefront, BOUNDS } from './world.js';
 import { rng } from '../core/math.js';
 const PI = Math.PI;
@@ -37,7 +38,7 @@ export async function buildTower(w, pack, step) {
   await step('Floor 4 · Hotel & Recreation'); floor4(w, A, pack);
   await step('Basement · Black Market'); basement(w, A, pack);
   await step('Rooftop · Sky Lounge'); rooftop(w, A, pack);
-  await step('City skyline'); skyline(w);
+  await step('City skyline'); skyline(w); dressTower(w, A, { sculpture });
 }
 
 // ---------------------------------------------------------------- structure
@@ -55,7 +56,8 @@ function structure(w, A, pack) {
     w.zone(L, name, r[0], r[1], r[2], r[3], env); const y = FY(L), g = w.geo(L, name + '.s', 'shell'); let rs = [r]; for (const h of HOLES[L]) rs = cut(rs, h); if (L > 0) for (const h of SHAFT) rs = cut(rs, h); w.floors[L].push(...rs);
     const N = 11; for (const q of rs) { const nx = Math.ceil((q[2] - q[0]) / N), nz = Math.ceil((q[3] - q[1]) / N); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = q[0] + (q[2] - q[0]) * i / nx, b = q[0] + (q[2] - q[0]) * (i + 1) / nx, c = q[1] + (q[3] - q[1]) * j / nz, d = q[1] + (q[3] - q[1]) * (j + 1) / nz; g.quad([a, y, d], [b, y, d], [b, y, c], [a, y, c], fm); } }
     if (cm) { let cs = [r]; for (const h of HOLES[L + 1] || []) cs = cut(cs, h); for (const h of SHAFT) cs = cut(cs, h); const cy = y + 5.5; for (const q of cs) g.quad([q[0], cy, q[1]], [q[2], cy, q[1]], [q[2], cy, q[3]], [q[0], cy, q[3]], cm);
-      const dark = cm === M.ceilDark || cm === M.concrete, on = (x, z) => cs.some((q) => x - 1.1 > q[0] && x + 1.1 < q[2] && z - 0.45 > q[1] && z + 0.45 < q[3]); if (cm !== M.concrete) for (let x = -38 + 4; x < 38; x += 4) for (let z = -34; z < 30; z += 4) { const X = Math.floor(x / 4) * 4 + 2, Z = Math.floor(z / 4) * 4 + 2; if (X < r[0] || X > r[2] || Z < r[1] || Z > r[3] || !on(X, Z)) continue; g.box(X, cy - 0.05, Z, 2.16, 0.05, 0.66, dark ? M.goldDark : W, 0, 'Y'); g.quad([X - 1, cy - 0.055, Z - 0.26], [X + 1, cy - 0.055, Z - 0.26], [X + 1, cy - 0.055, Z + 0.26], [X - 1, cy - 0.055, Z + 0.26], M.whiteGlow); } }
+      const dark = cm === M.ceilDark || cm === M.concrete, on = (x, z) => cs.some((q) => x - 1.1 > q[0] && x + 1.1 < q[2] && z - 0.45 > q[1] && z + 0.45 < q[3]); if (cm !== M.concrete) for (let x = -38 + 4; x < 38; x += 4) for (let z = -34; z < 30; z += 4) { const X = Math.floor(x / 4) * 4 + 2, Z = Math.floor(z / 4) * 4 + 2; if (X < r[0] || X > r[2] || Z < r[1] || Z > r[3] || !on(X, Z)) continue; g.box(X, cy - 0.05, Z, 2.16, 0.05, 0.66, dark ? M.goldDark : W, 0, 'Y'); g.quad([X - 1, cy - 0.055, Z - 0.26], [X + 1, cy - 0.055, Z - 0.26], [X + 1, cy - 0.055, Z + 0.26], [X - 1, cy - 0.055, Z + 0.26], M.whiteGlow); }
+      if (cm !== M.concrete) for (const q of cs) { const bm = dark ? tint(M.navyGloss, '#141c30') : tint(M.white, '#e6e2da'), lx = q[2] - q[0], lz = q[3] - q[1]; if (lx < 2.4 || lz < 2.4) continue; for (let x = Math.ceil((q[0] + 0.1) / 4) * 4; x < q[2] - 0.1; x += 4) { g.box(x, cy - 0.17, q[1] + lz / 2, 0.26, 0.17, lz, bm, 0, 'Y'); g.box(x, cy - 0.185, q[1] + lz / 2, 0.10, 0.015, lz, dark ? M.goldDark : M.gold, 0, 'Y'); } for (let z = Math.ceil((q[1] + 0.1) / 4) * 4; z < q[3] - 0.1; z += 4) g.box(q[0] + lx / 2, cy - 0.15, z, lx, 0.15, 0.22, bm, 0, 'Y'); } }
   }
   // atrium edge: slab faces, gold nosing, light strip, railings
   const rail = (L, x0, z0, x1, z1) => { P.railing(w.geo(L, 'ring.r', 'shell'), w.geo(L, 'ring.r', 'glass'), x0, z0, x1, z1, FY(L)); w.solid(L, Math.min(x0, x1) - 0.06, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, Math.max(z0, z1) + 0.06, 2.6, { cam: false }); };

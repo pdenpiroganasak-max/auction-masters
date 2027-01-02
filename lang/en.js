@@ -11036,4 +11036,9 @@ export default {"ui.information_desk":"Information Desk",
 "ui.you_can_swim_in_every_big_pool_walk_in_dive":"You can swim in every big pool: walk in, dive, look around under water, and climb out over any edge.",
 "ui.new_the_lagoon_terrace_on_floor_4_with_a_bea":"New: the Lagoon Terrace on Floor 4, with a beach, a six-metre diving pool, a slide, a volleyball court and an island bar.",
 "ui.the_grand_game_center_has_a_second_hall_on_t":"The Grand Game Center has a second hall on two floors, with Light Steps, Hoop Alley, dance machines and moving stairs.",
-"ui.hotel_guests_have_a_day_of_their_own_they_ch":"Hotel guests have a day of their own: they check in, take the lift, swim, and go to bed."};
+"ui.hotel_guests_have_a_day_of_their_own_they_ch":"Hotel guests have a day of their own: they check in, take the lift, swim, and go to bed.",
+"ui.new_people_new_creatures_new_light":"New people, new creatures, new light",
+"ui.everybody_in_the_tower_was_sculpted_again_re":"Everybody in the tower was sculpted again: real faces, eyes that look and blink, hair in locks, hands with fingers, and clothes with their own cut.",
+"ui.your_outfits_now_change_the_shape_of_your_cl":"Your outfits now change the shape of your clothes, not only the colour. Everything you own fits as before.",
+"ui.all_animals_have_a_smooth_body_fur_scales_or":"All animals have a smooth body, fur, scales or feathers, and eyes that are alive. Their abilities and rarity did not change.",
+"ui.feet_stay_where_they_step_faces_talk_and_smi":"Feet stay where they step, faces talk and smile, and rooms have curtains, trees, lounges and better light."};

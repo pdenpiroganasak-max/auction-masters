@@ -7,9 +7,9 @@ const h = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, 
 const P = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, h(v)]));
 export const CAST = {
   aren: { data: ['hero', 'hi'], pal: { 0: '#f2c6a0', 1: '#7a4a22', 2: '#f4ead6', 3: '#3f5273', 4: '#3a332c', 5: '#6b4426', 7: '#2f9f97', 10: '#ffc65c' }, height: 1.86, wear: [['c_scarf', '#ffc65c']], held: 'lightblade' },
-  rowan: { data: ['citizen_b', 'lo'], pal: { 0: '#a86f4a', 1: '#1d1614', 2: '#8a3a28', 3: '#8a3a28', 4: '#3a2c26', 5: '#4a2f1e', 7: '#7a4a1a', 10: '#c98f3f' }, height: 1.98, wear: [['c_cape', '#4a2a1c']], held: 'maul' },
-  edda: { data: ['citizen_c', 'lo'], pal: { 0: '#efc3a8', 1: '#c9ccd6', 2: '#2f4f8a', 3: '#2f4f8a', 4: '#26314a', 5: '#30384a', 7: '#5f8fd0', 10: '#bcd2ea' }, height: 1.84, wear: [['c_scarf', '#9fc3e8']], held: 'glaive' },
-  alex: { data: ['hero', 'hi'], pal: { 0: '#f3d8c2', 1: '#e9e4da', 2: '#ffffff', 3: '#f0ede6', 4: '#dcd8d0', 5: '#c9a24a', 7: '#e0b040', 10: '#f0cf7a' }, height: 2.16, wear: [['h_long', '#e9e4da'], ['c_cape', '#2b2f5c']], held: 'verdict', halo: true },
+  rowan: { data: ['rowan', 'hi'], pal: { 0: '#a86f4a', 1: '#1d1614', 2: '#8a3a28', 3: '#8a3a28', 4: '#3a2c26', 5: '#4a2f1e', 7: '#7a4a1a', 10: '#c98f3f' }, height: 1.98, wear: [['c_cape', '#4a2a1c']], held: 'maul' },
+  edda: { data: ['edda', 'hi'], pal: { 0: '#efc3a8', 1: '#c9ccd6', 2: '#2f4f8a', 3: '#2f4f8a', 4: '#26314a', 5: '#30384a', 7: '#5f8fd0', 10: '#bcd2ea' }, height: 1.84, wear: [['c_scarf', '#9fc3e8']], held: 'glaive' },
+  alex: { data: ['hero%robe@long', 'hi'], pal: { 0: '#f3d8c2', 1: '#e9e4da', 2: '#ffffff', 3: '#f0ede6', 4: '#dcd8d0', 5: '#c9a24a', 7: '#e0b040', 10: '#f0cf7a' }, height: 2.16, wear: [['c_cape', '#2b2f5c']], held: 'verdict', halo: true },
 };
 /** Build one character with clothes, halo and weapon. Returns { c, wear, list(env, lights) } */
 export async function castChar(rd, id, meshes) {
