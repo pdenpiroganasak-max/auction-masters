@@ -1,7 +1,7 @@
 /* RIFTBREAKERS simulation. Runs without a screen, so it can be tested headless and hosted by one player online. */
 'use strict';
 const GRAV=20,NOP=()=>{},GUN=W=>!!W&&(W.k==='G'||W.k==='P');
-const VSTUB={burst:NOP,ring:NOP,beam:NOP,bolt:NOP,text:NOP,shake:NOP,shot:NOP,hit:NOP,snd:NOP,cast:NOP,death:NOP,link:NOP,num:NOP,impact:NOP};
+const VSTUB={burst:NOP,ring:NOP,beam:NOP,bolt:NOP,text:NOP,shake:NOP,shot:NOP,hit:NOP,snd:NOP,cast:NOP,death:NOP,link:NOP,num:NOP,impact:NOP,story:NOP};
 const DIFF={Easy:{aim:.11,react:.55,turn:4.2,ab:.3,dmg:.7},Normal:{aim:.06,react:.31,turn:6.8,ab:.65,dmg:.87},Hard:{aim:.032,react:.17,turn:10.5,ab:.95,dmg:1}};
 const BOTN=['Mako','Juniper','Oslo','Pim','Tarn','Vesna','Kit','Bao','Rook','Suri','Dune','Halle','Iko','Marlo','Nim','Quill','Reva','Tove','Umi','Wren'];
 const CRE={CRAWLER:{n:'Rift Crawler',hp:70,spd:6.2,sz:.8,melee:12,range:2,rate:1.1,col:[.7,.25,1]},SPITTER:{n:'Rift Spitter',hp:90,spd:4.4,sz:1,shot:11,range:22,rate:.8,col:[.3,1,.7]},BRUTE:{n:'Rift Brute',hp:420,spd:3.8,sz:1.7,melee:34,range:3.2,rate:.7,col:[1,.35,.2]},DUMMY:{n:'Training Dummy',hp:300,spd:0,sz:1,range:0,rate:1,col:[1,.7,.2]}};
@@ -43,7 +43,7 @@ const MUT={none:{n:'Standard'},lowg:{n:'Low Gravity',d:'Everyone jumps three tim
 
 class Game{
  constructor(o){this.o=o;this.world=o.world;this.auth=o.auth!==false;this.time=0;this.ents=[];this.zones=[];this.projs=[];this.deps=[];this.wires=[];this.picks=[];this.q=[];this.v={...VSTUB,...(o.v||{})};this.rng=RNG(o.seed||((Math.random()*1e9)|0));this.rnd=()=>this.rng();this.feed=[];this.msgs=[];this.over=null;this.mode=o.mode||'control';this.md=this.mode==='duel'?{...MODES.duel,rounds:o.rounds||3,goal:((o.rounds||3)+1)/2}:MODES[this.mode];this.X=MX[this.mode]||null;this.mut=o.mut||'none';this.eid=1;this.evq=[];this.env={dark:0,fog:0,lowg:0,name:null};
-  this.world.dyn=[...this.world.doors,...this.world.movers,...(this.world.tiles||[]),...(this.world.covers||[])];if(this.world.nav)this.world.nav.dead=null;this.shards=this.world.shardN.map(p=>({p,on:1,t:0}));this.crates=[];
+  this.world.dyn=[...this.world.doors,...this.world.movers,...(this.world.tiles||[]),...(this.world.covers||[])];if(this.world.nav)this.world.nav.dead=this.world.nav.gates=null;this.shards=this.world.shardN.map(p=>({p,on:1,t:0}));this.crates=[];
   for(const c of this.world.crates){const w=this.wall({team:-1,id:0,col:[.8,.6,.3],alive:1,hero:null,k:{}},{p:[c[0],c[1],c[2]],yaw:0,w:c[3],h:c[3],d:c[3],hp:60,life:1e9,style:'crate',tm:-1});this.crates.push(w)}
   this.gate={p:[],on:0,cost:15};this.S={score:[0,0],t:this.md.time,obj:{}};this.ev={next:28,cur:null,i:0};this.coreT=40;this.modeInit()}
  after(t,f){this.q.push({t:this.time+t,f});}
@@ -73,7 +73,7 @@ class Game{
  heal(t,a,s,q){if(!t.alive||!this.auth)return;const h=t.fx.antiheal;if(h){if(h.v>1){this.dmg(t,a,h.src,{dot:1});return}a*=1-h.v}const b=t.hp;t.hp=Math.min(t.maxHp,t.hp+a);const g=t.hp-b;if(s&&g>0){s.st.heal+=g;if(!q&&g>3)this.v.num(t,g,'heal',s)}}
  dmg(t,d,s,o={}){if(!t||!t.alive||d<=0)return 0;if(s&&s.team===t.team&&s!==t)return 0;if(t.fx.invuln||t.fx.phase){this.v.num(t,0,'immune',s);return 0}
   if(!this.auth||this.S.obj.ph&&this.S.obj.ph!=='live')return 0;const src=s&&s.owner?s.owner:s;
-  if(src&&src!==t){if(this.mut==='glass')d*=1.6;if(this.md.soft&&t.hero)d*=this.X.soft?this.X.soft(this):this.md.soft;if(src.bot&&!o.raw)d*=DIFF[src.ai].dmg;const P=src.hero&&src.hero.P;if(P&&P.hit&&!o.nohook)d=P.hit(this,src,t,d,o)??d;if(src.fx.power)d*=1+src.fx.power.v;const W=o.W;if(W&&!o.nx){if(W.back&&V.dot(V.norm(V.sub(t.pos,src.pos)),[Math.sin(t.yaw),0,Math.cos(t.yaw)])>.35)d*=W.back}if(!o.weapon&&!o.melee&&src.up.off){d*=1+.08*(src.up.off>2?2:1);if(src.up.off>1&&!o.dot&&icd(this,src,'rf',1))src.en=Math.min(src.maxEn,src.en+5)}
+  if(src&&src!==t){if(this.mut==='glass')d*=1.6;if(this.md.soft&&t.hero)d*=this.X.soft?this.X.soft(this):this.md.soft;if(src.bot&&!o.raw)d*=DIFF[src.ai].dmg;if(this.X&&this.X.dmgk)d*=this.X.dmgk(this,t,src);const P=src.hero&&src.hero.P;if(P&&P.hit&&!o.nohook)d=P.hit(this,src,t,d,o)??d;if(src.fx.power)d*=1+src.fx.power.v;const W=o.W;if(W&&!o.nx){if(W.back&&V.dot(V.norm(V.sub(t.pos,src.pos)),[Math.sin(t.yaw),0,Math.cos(t.yaw)])>.35)d*=W.back}if(!o.weapon&&!o.melee&&src.up.off){d*=1+.08*(src.up.off>2?2:1);if(src.up.off>1&&!o.dot&&icd(this,src,'rf',1))src.en=Math.min(src.maxEn,src.en+5)}
    if(src.art){if(src.art.k==='compass')this.fx(t,'reveal',1);if(src.art.k==='coil'&&o.weapon)this.fx(t,'burn',2,5,src)}}
   if(t.fx.mark&&(t.fx.mark.src===src||t.fx.mark.v<=.15))d*=1+t.fx.mark.v;
   if(!o.dot||1){let m=1;if(t.fx.dr)m*=1-t.fx.dr.v;if(t.up.def>2)m*=.92;d*=m}
@@ -214,7 +214,7 @@ class Game{
  sub(e,dt){const r=e.r,H=e.slide>0?e.h*.55:e.h,W=this.world,p=e.pos;const bx=(q,x,y,z)=>x+r>q.a[0]&&x-r<q.b[0]&&z+r>q.a[2]&&z-r<q.b[2]&&y+H>q.a[1]&&y<q.b[1];
   for(const ax of[0,2]){const dv=e.vel[ax]*dt;if(!dv)continue;p[ax]+=dv;let st=0;for(const L of[W.boxes,W.dyn])for(const q of L){if(q.off||!bx(q,p[0],p[1]+.02,p[2]))continue;const up=q.b[1]-p[1];if(up<=.58&&e.vel[1]<=1.5&&!this.headHit(e,q.b[1])){st=Math.max(st,up);continue}if(ax===0)p[0]=dv>0?q.a[0]-r-.001:q.b[0]+r+.001;else p[2]=dv>0?q.a[2]-r-.001:q.b[2]+r+.001;e.vel[ax]=0}
    if(st>0){p[1]+=st+.001}
-   for(const q of W.ramps){if(p[0]+r*.6<q.a[0]||p[0]-r*.6>q.b[0]||p[2]+r*.6<q.a[2]||p[2]-r*.6>q.b[2]||p[1]>q.b[1]||p[1]+H<q.a[1])continue;const y=rampY(q,p[0],p[2]);if(y-p[1]>.7&&p[1]>q.a[1]-.5&&p[1]+H>q.a[1]){p[ax]-=dv;e.vel[ax]=0}}}
+   for(const q of W.ramps){if(p[0]+r*.6<q.a[0]||p[0]-r*.6>q.b[0]||p[2]+r*.6<q.a[2]||p[2]-r*.6>q.b[2]||p[1]>q.b[1]||p[1]+H<q.a[1])continue;const y=rampY(q,p[0],p[2]);if(y-p[1]>.7&&p[1]>q.a[1]-.5&&p[1]+H>q.a[1]){/* whoever already stands under the slope may walk out */const o=p.slice();o[ax]-=dv;if(o[0]+r*.6>=q.a[0]&&o[0]-r*.6<=q.b[0]&&o[2]+r*.6>=q.a[2]&&o[2]-r*.6<=q.b[2]&&rampY(q,o[0],o[2])-p[1]>.7)continue;p[ax]-=dv;e.vel[ax]=0}}}
   /* oriented walls */
   let wt=-1e9;for(const q of this.deps){if(!q.obb||q.dead||q.passF(e.team))continue;const c=Math.cos(q.yaw),s=Math.sin(q.yaw),x=p[0]-q.p[0],z=p[2]-q.p[2];const lx=x*c-z*s,lz=x*s+z*c,hw=q.w/2+r,hd=q.d/2+r;if(Math.abs(lx)>=hw||Math.abs(lz)>=hd||p[1]+H<q.p[1]||p[1]>=q.p[1]+q.h)continue;const top=q.p[1]+q.h;if(top-p[1]<.6&&e.vel[1]<=1.5){if(Math.abs(lx)<q.w/2+.2&&Math.abs(lz)<q.d/2+.2)wt=Math.max(wt,top);continue}const px=hw-Math.abs(lx),pz=hd-Math.abs(lz);let ox=0,oz=0;if(px<pz)ox=Math.sign(lx)*px;else oz=Math.sign(lz)*pz;p[0]+=ox*c+oz*s;p[2]+=-ox*s+oz*c}
   /* vertical */

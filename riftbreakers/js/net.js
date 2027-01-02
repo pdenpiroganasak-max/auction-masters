@@ -1,7 +1,7 @@
 /* RIFTBREAKERS online play. One player hosts the simulation; everyone else sends input and receives snapshots.
    Transport: the page's live room (presence only, so every admitted player can take part). Swap Net.link for another transport to self-host. */
 'use strict';
-const PROTO=4;
+const PROTO=5;
 /* effects that travel in one number */
 const FXN=['cloak','reveal','slow','stun','burn','invuln','phase','front','haste','dr','silence','blind','root','float','iced','ground','shards','disarm','small','antiheal','regen','lowg','hover','rush'];
 /* slots three and four of a player in one number each */

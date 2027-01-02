@@ -17,5 +17,7 @@ function ldEnc(s){const f=l=>WEAPONS[l[0]].sig?FSIG:FLEX.findIndex(q=>q.length==
 /* what was saved before the flexible slots: gun, pistol, tactical, magic */
 function ldOld(n){n=Number.isInteger(n)&&n>=0&&n<2031250?n:0;return ldEnc(ldFix([[id2('G',n%25)],[id2('P',(n/25|0)%25)],FLEX[n/15625|0],[id2('M',(n/625|0)%25)]]))}
 const ldOk=(n,hero)=>ldEnc(ldDec(n,hero)),ldList=(n,hero)=>ldDec(n,hero).flat();
+/* only what the player owns: everything else makes room for the basic item of its slot. has(id) answers for one item */
+function ldOwn(n,hero,has){const s=ldDec(n,hero).map(l=>l.every(has)?l:[]);if(!s[2].length&&isTac(s[3]))s[2]=s.splice(3,1,[])[0];return ldEnc(ldFix(s,hero))}
 /* the same loadout in the hands of another hero */
 const ldSwap=(n,a,b)=>{const s=ldDec(n,a).map(l=>WEAPONS[l[0]].sig&&a!==b?[]:l);return ldEnc(ldFix(s,b))};

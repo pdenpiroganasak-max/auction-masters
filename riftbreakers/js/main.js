@@ -28,4 +28,5 @@ const Gyro={h:null,async on(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent
   else{const v=UI.stage(dt);UI.prev(dt);cv.style.visibility=v?'':'hidden';if(frames%2===0){const n=Pic.q.length;if(n)Pic.step()}}
   if(App.play)cv.style.visibility=''};
  App.step=step;const loop=now=>{if(!App.stop)step(now);requestAnimationFrame(loop)};requestAnimationFrame(loop);loading('');
+ /* opening without a connection: on the game's own site only */if('serviceWorker'in navigator&&window.isSecureContext&&window.top===window.self&&/^http/.test(location.protocol)&&Srv.url)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{Stc.off=1},()=>{});
 })();
