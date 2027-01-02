@@ -2,7 +2,7 @@
    They stay on this device (the last eight matches). Playing one back uses the normal match view without a player. */
 'use strict';
 const Replay={r:null,
- start(p){this.r=null;const g=p.g,o=p.o;if(o.replay||g.md.solo||!Save.d.set.rep)return;this.r={g,f:[],ev:[],n:0,t:-1,le:0,meta:{t:Date.now(),mode:g.mode,map:g.world.id,mut:g.mut,seed:o.seed||1,size:o.size||g.md.team,on:o.net?1:0,team:p.team,me:p.me?p.me.id:0,pl:g.ents.filter(e=>e.hero&&!e.owner).map(e=>({id:e.id,name:e.name,hero:e.hero.id,skin:e.skin||0,gad:e.gad||0,team:e.team,ai:e.bot?1:0}))}}},
+ start(p){this.r=null;const g=p.g,o=p.o;if(o.replay||g.md.solo||!Save.d.set.rep)return;this.r={g,f:[],ev:[],n:0,t:-1,le:0,meta:{t:Date.now(),mode:g.mode,map:g.world.id,mut:g.mut,seed:o.seed||1,size:o.size||g.md.team,on:o.net?1:0,team:p.team,me:p.me?p.me.id:0,pl:g.ents.filter(e=>e.hero&&!e.owner).map(e=>({id:e.id,name:e.name,hero:e.hero.id,skin:e.skin||0,gad:e.code||0,team:e.team,ai:e.bot?1:0}))}}},
  ev(g,e){const r=this.r;if(r&&r.g===g&&e[0]!=='i')r.ev.push([++r.n,...e])},
  /* a match that is calculated on this device */
  solo(g){const r=this.r;if(!r||r.g!==g){g.evq.length=0;return}for(const e of g.evq.splice(0))this.ev(g,e);this.grab(g)},
