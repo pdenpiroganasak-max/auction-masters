@@ -1,7 +1,11 @@
 /* RIFTBREAKERS passives: exactly one for every hero, and nothing to press. (g = game, e = the hero)
    P(hero, name, what it does, when it works, its limit, how to play against it, strength, weakness, [gun, pistol, tactical..., magic], rules) */
 'use strict';
-function P(id,n,d,when,lim,ctr,str,weak,rec,o){const h=HERO[id];Object.assign(h,{str,weak,P:{n,d,when,lim,ctr,...o}});const t=rec.slice(2,-1);h.rec=ldEnc({g:rec[0],p:rec[1],t,m:rec[rec.length-1]});h.wpn=rec[0]}
+const REC={APEX:['X01','P03','B01','Y01'],RAZOR:['G05','P04','X02','D09'],VOLT:['X03','P05','D23','M03'],BLAZE:['X04','P07','B07','Y06'],NOVA:['X05','P24','D18','M14'],GHOST:['X06','P14','B08','D08'],DASH:['G20','X07','B02','Y04'],ECHO:['G16','X08','D12','M17'],WRAITH:['G17','P21','X09','M05'],VIPER:['X10','P11',['T04','T07'],'Y01'],FORGE:['G07','P19','X11','D24'],PIXEL:['G02','X12','D05','Y05'],TURRET:['X13','P02',['T05','T06'],'M08'],HEX:['G21','P10','X14',['T02','T13']],VECTOR:['G04','P15','X15','D05'],AURA:['G12','P06','X16','D03'],FLUX:['G06','P13','X17','M23'],FROST:['G12','P06','X18','M10'],STORM:['G13','P05','X19','D17'],GRAVITY:['G14','P13','X20','D18'],TITAN:['G05','P19','X21','Y06'],BULWARK:['G01','P03','X22','M23'],ATLAS:['G07','P19','X23','M16'],QUAKE:['G14','P19','X24',['T02','T05']],SENTINEL:['G02','P01','X25',['T01','T06']]};
+function P(id,n,d,when,lim,ctr,str,weak,rec,o){const h=HERO[id]||VAULT[id];Object.assign(h,{str,weak,P:{n,d,when,lim,ctr,...o}});h.wpn=rec[0];if(h.vault){h.kit=rec;return}const r=REC[id];h.rec=ldEnc(ldFix(r,id));h.wpn=r[0];h.sig=SIGOF[id]}
+/* Traits: one small characteristic for every hero. m: numbers the simulation multiplies with, o: rules that run next to those of the passive */
+function T(id,n,d,m,o={}){const h=HERO[id],p=h.P;h.T={n,d,m};for(const k in o){const a=p[k],b=o[k];p[k]=typeof a!=='function'?b:k==='hit'?(g,e,t,x,q)=>{const y=a(g,e,t,x,q)??x;return b(g,e,t,y,q)??y}:k==='hurt'?(g,e,s,x,q)=>{const y=a(g,e,s,x,q)??x;return y>0?b(g,e,s,y,q)??y:y}:k==='spd'?e=>a(e)*b(e):(...z)=>{a(...z);return b(...z)}}}
+const tv=(e,k,d=1)=>e.hero&&e.hero.T?e.hero.T.m[k]??d:d;
 /* true at most once in s seconds */
 const icd=(g,e,k,s)=>{if((e.k['i'+k]||0)>g.time)return false;e.k['i'+k]=g.time+s;return true};
 const near=(g,e,r,self)=>g.allies(e,e.pos,r,self);
@@ -60,4 +64,30 @@ P('BEHEMOTH','Growth','Each elimination adds 25 maximum health and a little size
 P('FORTRESS','Garrison','Recover 3 health per second for each teammate within 9 m.','Teammates nearby','Three teammates at most','Isolate it','Stays as long as the team stays','Alone it is only slow','G20 P02 D24 M21'.split(' '),{tick:(g,e,dt)=>{const n=Math.min(3,near(g,e,9,0).length);if(n){g.heal(e,n*3*dt,e,1);if(e.hp<e.maxHp&&icd(g,e,'pp',4))g.pop(e)}}});
 P('SENTINEL','Vigil','Any enemy who hurts a teammate within 25 m is revealed to your team for 2 s.','A teammate is hit','25 m','Attack from out of its reach','Nobody is ambushed twice','Needs teammates','G02 P01 T06 T01 M06'.split(' '),{vigil:1});
 P('JUGGERNAUT','Momentum','Running builds up to 25% more speed. At full speed you ram enemies for 25.','About three seconds of running','Lost when you stop','Slow fields, corners','Breaks formations','Hard to steer','G05 P23 D04 M07'.split(' '),{tick:(g,e,dt)=>{const s=Math.hypot(e.vel[0],e.vel[2]);e.k.mo=clamp((e.k.mo||0)+(s>4?dt*.35:-dt*1.5),0,1);if(e.k.mo>.85){e.k.rm=(e.k.rm||0)-dt;if(e.k.rm<=0){const l=g.foes(e,e.pos,2.4);if(l.length){e.k.rm=.8;g.pop(e);l.forEach(t=>{g.dmg(t,25,e);g.push(t,V.add(V.mul(V.norm(e.vel),9),[0,4,0]))})}}}},spd:e=>1+(e.k.mo||0)*.25,meter:e=>e.k.mo||0});
+/* ================= TRAITS ================= */
+T('APEX','Point Woman','5% faster while moving forward.',{},{spd:e=>e.in.mz>.3?1.05:1});
+T('RAZOR','Quick Hands','Changes weapons 40% faster.',{swap:.6});
+T('VOLT','Fast Charge','Mana returns 20% faster.',{mana:1.2});
+T('BLAZE','Fireproof','Burning hurts her half as much.',{fire:.5});
+T('NOVA','Steady Orbit','25% less recoil and spread.',{rec:.75});
+T('GHOST','Old News','Being revealed lasts 40% shorter.',{rev:.6});
+T('DASH','Second Wind','Dodges return 15% faster.',{dodge:1.15});
+T('ECHO','Encore','An elimination puts half a magazine back into the gun in hand.',{},{kill:(g,e)=>{if(e.maxAmmo)e.ammo=Math.min(e.maxAmmo,e.ammo+Math.ceil(e.maxAmmo/2))}});
+T('WRAITH','Half Away','8% faster below 40% health.',{},{spd:e=>e.hp<e.maxHp*.4?1.08:1});
+T('VIPER','Antidote','Poison, fire, bleeding and healing cuts on her end 30% sooner.',{tox:.7});
+T('FORGE','Tempered','Shields begin to refill one second sooner.',{shd:1});
+T('PIXEL','Snap Focus','Aims down sights 30% faster.',{ads:1.3});
+T('TURRET','Spare Parts','Devices and traps return 10% faster.',{tac:1.1});
+T('HEX','Moving Clause','Casting slows her only half as much.',{cast:.5});
+T('VECTOR','True Line','Guns and pistols keep their damage over 12% more distance.',{range:1.12});
+T('AURA','Field Medic','Uses syringes 20% faster.',{syr:.8});
+T('FLUX','Overflow','Holds 15 more mana.',{en:15});
+T('FROST','Cold Blood','Slows on him are a third weaker.',{slow:.67});
+T('STORM','Updraught','Jumps 10% higher.',{jump:1.1});
+T('GRAVITY','Small Orbit','Collects Rift Shards from 4 m away.',{shard:4});
+T('TITAN','Thick Hide','Takes 12% less damage from melee weapons.',{mel:.88});
+T('BULWARK','Braced','His guard wears down 20% slower.',{grd:.8});
+T('ATLAS','Used to It','Carrying an objective slows him only half as much.',{carry:.5});
+T('QUAKE','Run-up','Slides go 25% further.',{},{});HERO.QUAKE.P.slide=1.25;
+T('SENTINEL','Drilled','Reloads 12% faster.',{rel:.88});
 if(typeof module!=='undefined')module.exports={};

@@ -1,4 +1,4 @@
-/* RIFTBREAKERS roster: 50 heroes. All numbers are proposed balance values. */
+/* RIFTBREAKERS roster: 25 heroes play, five for each class. The designs of 25 more stay here in the VAULT for later. */
 'use strict';
 const RARITY={C:{n:'Common',rate:45,frag:40,dup:8,c:'#8d9a97'},R:{n:'Rare',rate:28,frag:60,dup:12,c:'#2f8fd6'},E:{n:'Epic',rate:16,frag:100,dup:20,c:'#a34fd0'},L:{n:'Legendary',rate:8,frag:160,dup:35,c:'#e8961e'},M:{n:'Mythic',rate:3,frag:240,dup:60,c:'#e0322e'}};
 const CLASSES={VANGUARD:{r:'Frontline pressure',c:'#e8542a',d:'Opens fights and takes ground.'},PHANTOM:{r:'Flank and pick',c:'#7d5bd6',d:'Fast, fragile, strikes from odd angles.'},ARCHITECT:{r:'Control and build',c:'#d99a1c',d:'Shapes the map with devices.'},CATALYST:{r:'Support and energy',c:'#17a589',d:'Heals, buffs and bends fights.'},COLOSSUS:{r:'Tank and protect',c:'#4a78a8',d:'Absorbs damage and holds space.'}};
@@ -119,8 +119,14 @@ H('SENTINEL','COLOSSUS','E','001',[250,110,5.8],{b:'heavy',head:'cyclops',back:'
 H('JUGGERNAUT','COLOSSUS','M','110',[340,100,5.6],{b:'giant',head:'helm',back:'reactor',sh:'spike',leg:'heavy',c:['#7a1f1a','#26282b','#c9a04a','#ff5030']},
 {title:'Does Not Stop',bio:'Started walking the day the war was declared and has not reached the front yet. Walls have been informed.',pers:'Single-minded, oddly polite, never lost an argument with a door.',quote:'Excuse me.',rel:'APEX refuses to travel with him; GRAVITY studies him.',ctr:'ZEPHYR, SLIP, VIPER',syn:'MATRIX, AURA',diff:[3,5]});
 
-const HERO={};HEROES.forEach(h=>HERO[h.id]=h);
-const STARTERS=['STRIKER','AURA','BULWARK'];
+/* the launch roster */
+const LAUNCH='APEX RAZOR VOLT BLAZE NOVA GHOST DASH ECHO WRAITH VIPER FORGE PIXEL TURRET HEX VECTOR AURA FLUX FROST STORM GRAVITY TITAN BULWARK ATLAS QUAKE SENTINEL'.split(' ');
+const HERO={},VAULT={};for(const h of HEROES.splice(0)){if(LAUNCH.includes(h.id)){h.n=HEROES.length;HEROES.push(h);HERO[h.id]=h}else{h.vault=1;VAULT[h.id]=h}}
+const VRAR=Object.fromEntries(Object.values(VAULT).map(h=>[h.id,h.rar]));
+/* names of heroes who do not play now are not useful as advice */
+for(const h of HEROES)for(const k of['ctr','syn'])h[k]=h[k].split(', ').filter(x=>HERO[x]).join(', ');
+for(const[k,c,y]of[['APEX','FROST, HEX','AURA, BULWARK'],['RAZOR','VECTOR, BULWARK','GRAVITY, TITAN'],['BLAZE','FROST, VECTOR','GRAVITY, STORM'],['GHOST','SENTINEL, TITAN','APEX, HEX'],['DASH','FROST, VOLT','STORM, VOLT'],['ECHO','WRAITH, HEX','VECTOR, AURA'],['WRAITH','SENTINEL, BULWARK','VIPER, HEX'],['VIPER','AURA, BULWARK','HEX, FROST'],['FORGE','VOLT, STORM','TITAN, TURRET'],['PIXEL','WRAITH, VOLT','AURA, VECTOR'],['TURRET','STORM, GHOST','BULWARK, FORGE'],['HEX','DASH, GHOST','VIPER, ECHO'],['VECTOR','WRAITH, DASH','PIXEL, SENTINEL'],['FLUX','APEX, VIPER','TITAN, RAZOR'],['FROST','BLAZE, VECTOR','NOVA, RAZOR'],['GRAVITY','DASH, GHOST','NOVA, BLAZE'],['TITAN','VIPER, RAZOR','AURA, FLUX'],['BULWARK','QUAKE, GRAVITY','TURRET, AURA'],['ATLAS','HEX, VIPER','NOVA, AURA'],['QUAKE','DASH, VECTOR','STORM, GRAVITY'],['SENTINEL','GHOST, ECHO','AURA, VECTOR']])Object.assign(HERO[k],{ctr:c,syn:y});
+const STARTERS=['VOLT','AURA','BULWARK'];
 
 const MODULES=[
  {id:'none',n:'Factory',d:'No change.',m:{}},

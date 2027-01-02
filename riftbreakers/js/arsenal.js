@@ -1,8 +1,8 @@
 /* RIFTBREAKERS arsenal: 25 guns, 25 pistols, 25 disruption devices, 25 magic weapons and 15 traps. (g = game, e = user, a = {f: charge 0..1, p: aimed point})
-   Heroes have no active skills. Everything a player does in a fight comes from the four slots of the loadout: gun, pistol, tactical (one device or two traps), magic. */
+   Heroes have no active skills. Everything a player does in a fight comes from the four slots of the loadout: gun, pistol, and two flexible slots for a device or a pair of traps, magic, a melee weapon, a syringe or the signature weapon of the hero. Melee, syringes and signature weapons: arsenal2.js. */
 'use strict';
-const SLOTS=[{k:'G',n:'Gun'},{k:'P',n:'Pistol'},{k:'D',n:'Tactical'},{k:'M',n:'Magic'}];
-const CATS={G:'Guns',P:'Pistols',D:'Disruption',T:'Traps',M:'Magic'};
+const SLOTS=[{k:'G',n:'Gun'},{k:'P',n:'Pistol'},{k:'F',n:'Flexible'},{k:'F',n:'Flexible'}];
+const CATS={G:'Guns',P:'Pistols',D:'Disruption',T:'Traps',M:'Magic',B:'Melee',Y:'Syringes',X:'Signature'};
 const WEAPONS={};
 /* the shapes that guns and pistols start from */
 const BASE={
@@ -145,13 +145,3 @@ Tr('T12','Reveal Trap','C',14,2,45,6,6,1,'Marks every enemy within 6 m for 4 s.'
 Tr('T13','Silence Trap','E',18,1,40,4,5,1,'Within 5 m, enemies cannot use tactical gear or magic for 3 s.','An enemy comes within 4 m','Guns and pistols still work','Use your guns','#ff5fd0',(g,e,d)=>{g.v.ring(V.add(d.p,[0,.6,0]),[1,.4,.8],1,.6,5);g.foes(e,d.p,5).forEach(t=>g.fx(t,'silence',3,1,e))});
 Tr('T14','Rift Curtain Trap','R',14,1,45,5,4,1,'A curtain of Rift light, 7 m wide, rises across the way for 6 s.','An enemy comes within 5 m','Thin','Walk through','#8f6bff',(g,e,d,t)=>{const y=d.yaw;for(let i=-1.5;i<=1.5;i++){const z=smoke(g,e,g.ground([d.p[0]+Math.cos(y)*i*1.8,d.p[1]+.6,d.p[2]-Math.sin(y)*i*1.8]),1.25,6);z.col=[.55,.4,1]}});
 Tr('T15','Mirror Trap','E',16,1,45,8,0,1,'Three reflections of you step out for 5 s.','An enemy comes within 8 m','They do no damage','One hit ends each','#9ff3ff',(g,e,d)=>{for(let i=0;i<3;i++){const a=d.yaw+(i-1)*1.4;g.decoy(e,{life:5,still:i!==1,...(i===1?{run:d.yaw}:{}),p:g.ground(V.add(d.p,[Math.sin(a)*1.6,.8,Math.cos(a)*1.6]))})}});
-const WKEYS=Object.keys(WEAPONS),LIST=k=>WKEYS.filter(w=>w[0]===k);
-/* ---------- loadouts. One number holds all four slots, so the server fixes it together with the roster when a match starts.
-   tactical: 0 to 24 is one device, 25 to 129 is a pair of two different traps */
-const TPAIR=[];for(let a=1;a<=15;a++)for(let b=a+1;b<=15;b++)TPAIR.push(['T'+String(a).padStart(2,'0'),'T'+String(b).padStart(2,'0')]);
-const LDMAX=25*25*25*130;
-function ldDec(n){n=Number.isInteger(n)&&n>=0&&n<LDMAX?n:0;const id=(k,i)=>k+String(i+1).padStart(2,'0'),g=n%25,p=(n/25|0)%25,m=(n/625|0)%25,t=n/15625|0;return{g:id('G',g),p:id('P',p),m:id('M',m),t:t<25?[id('D',t)]:TPAIR[t-25].slice()}}
-function ldEnc(o){const i=x=>+x.slice(1)-1;const t=o.t.length===1?i(o.t[0]):25+TPAIR.findIndex(q=>q.includes(o.t[0])&&q.includes(o.t[1]));return i(o.g)+25*(i(o.p)+25*(i(o.m)+25*t))}
-const ldList=n=>{const l=ldDec(n);return[l.g,l.p,...l.t,l.m]};
-const dps=w=>w.type==='use'?0:w.type==='chan'?({M03:90,M06:82,M20:88,M16:0})[w.id]||0:w.type==='cast'?0:w.dmg*(w.pel||1)*(w.burst||1)*w.rate*(w.heat?1.4:1);
-if(typeof module!=='undefined')module.exports={WEAPONS,WKEYS,SLOTS,CATS,CASTS,LIST,ldDec,ldEnc,ldList,LDMAX,TPAIR};
